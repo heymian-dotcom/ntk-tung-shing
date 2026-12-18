@@ -12,6 +12,6 @@
 
 ## 開發
 
-GitHub Pages 直接發佈 `main` 分支嘅 `/docs` 目錄。所有程式、圖像同字型都隨網站提供。用 Node.js 執行 `node test.cjs` 可測試換日、生肖分界、通勝同分享內容。
+原始檔喺 `main` 分支嘅 `docs/` 目錄。GitHub Pages 由 `gh-pages` 分支根目錄發佈。更新時，將 `docs/` 裏面嘅檔案同步到 `gh-pages` 根目錄。所有程式、圖像同字型都隨網站提供。用 Node.js 執行 `node test.cjs` 可測試換日、生肖分界、通勝同分享內容。
 
 農曆及通勝由 [lunar-javascript 1.7.9](docs/lunar-LICENSE.txt) 計算，標題使用 [Noto Serif CJK HK](docs/font-LICENSE.txt) 字型子集。
