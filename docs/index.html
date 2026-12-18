@@ -6,22 +6,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'none'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#faf9f4">
-<title>牛頭角日曆｜今日通勝與個人運程</title>
-<meta name="description" content="按香港時間睇每日黃曆、時辰吉凶同牛頭角返工貼士。揀生肖就睇到個人運程，唔使提供生日。">
+<title>牛頭角日曆｜今日通勝、生肖與星座運程</title>
+<meta name="description" content="按香港時間睇每日黃曆、時辰吉凶同牛頭角返工貼士。直接揀生肖或星座睇每日運程，唔使提供生日。">
 <link rel="canonical" href="https://heymian-dotcom.github.io/ntk-tung-shing/">
 <meta property="og:title" content="牛頭角日曆｜每日通勝">
-<meta property="og:description" content="香港時間每日宜忌、時辰吉凶同返工貼士。直接揀生肖就可以睇運程，唔使提供生日。">
+<meta property="og:description" content="香港時間每日宜忌、時辰吉凶同返工貼士。直接揀生肖或星座就可以睇運程，唔使提供生日。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://heymian-dotcom.github.io/ntk-tung-shing/">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="font" href="serif.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script defer src="lunar.js"></script>
 <script defer src="icons.js"></script>
 <script defer src="calendar.js"></script>
+<script defer src="horoscope.js"></script>
 <script defer src="share.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap masthead">
@@ -71,22 +72,27 @@
     <div class="heading"><h2 id="personal"><i data-icon="stars"></i>個人運程</h2>
       <button class="text-action" id="reset" hidden><i data-icon="reset"></i>清除重選</button>
     </div>
+    <div class="modes" role="group" aria-label="查運程方式">
+      <button id="zodiacTab" aria-pressed="true">生肖運程</button>
+      <button id="starTab" aria-pressed="false">星座運程</button>
+      <button id="birthTab" aria-pressed="false">輸入生日</button>
+    </div>
     <div id="chooser">
-      <div class="modes" role="group" aria-label="查運程方式">
-        <button id="zodiacTab" aria-pressed="true">揀生肖</button>
-        <button id="birthTab" aria-pressed="false">輸入生日</button>
-      </div>
       <div class="zodiac" id="zodiac" role="group" aria-label="揀生肖睇運程"></div>
+      <div class="zodiac" id="star" role="group" aria-label="揀西洋星座睇運程" hidden></div>
       <form id="birthForm" autocomplete="off" novalidate hidden>
-        <label for="by">公曆出生日期</label>
+        <div class="birth-label"><label for="bm">公曆生日</label><span>年份、時辰可留空</span></div>
         <div class="fields">
-          <input type="text" inputmode="numeric" placeholder="年份" id="by" maxlength="4" aria-label="出生年份（四位數）" autocomplete="off">
           <span class="select"><select id="bm" aria-label="出生月份"><option value="">月</option></select></span>
           <span class="select"><select id="bd" aria-label="出生日期"><option value="">日</option></select></span>
+          <input type="text" inputmode="numeric" placeholder="年份" id="by" maxlength="4" aria-label="出生年份（選填，四位數）" autocomplete="off">
         </div>
-        <p class="hint" id="birthHint">按農曆新年劃分生肖，結果唔會顯示年齡。</p>
+        <div class="hour-choice select">
+          <select id="bh" aria-label="出生時辰（選填）" disabled><option value="">填埋年份就可以揀出生時辰</option></select>
+        </div>
+        <p class="hint" id="birthHint">只填月日睇星座，填埋年份可以一齊睇生肖。</p>
         <p class="error" role="alert" id="error" hidden></p>
-        <button class="primary" type="submit">睇我嘅運程</button>
+        <button class="primary" id="readBirth" type="submit">睇星座運程</button>
       </form>
     </div>
     <div id="result" hidden tabindex="-1" aria-live="polite"></div>
@@ -103,7 +109,7 @@
   <p id="hourNote"></p>
 </section>
 <footer>
-  <span>通勝及運程屬民俗文化，只供娛樂參考。</span>
+  <span>通勝、生肖同星座運程只供娛樂參考。</span>
   <button class="text-action" id="about"><i data-icon="info"></i>資料來源及私隱</button>
 </footer>
 </main>

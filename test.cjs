@@ -55,3 +55,50 @@ for(let sign=0;sign<12;sign++){
   assert.deepEqual(sharing.publicAlmanac(),poster);
 }
 console.log('PASS public share content is independent of personal choices');
+
+// Full leap-year coverage for the twelve conventional solar signs.
+const {ShouXingUtil,SolarUtil}=require('./docs/lunar');
+const astrology=vm.createContext({Solar,ShouXingUtil});
+vm.runInContext(fs.readFileSync('docs/calendar.js','utf8')+'\n'+fs.readFileSync('docs/horoscope.js','utf8'),astrology);
+const {sunSign,noonMoon,horoscope,hourPillar,pillarNote,birthHourLabel}=astrology;
+for(const [month,day,sign] of [[3,20,11],[3,21,0],[12,21,8],[12,22,9],[1,1,9],[2,29,11],[1,20,10]]){
+  assert.equal(sunSign(month,day),sign);
+}
+for(const [month,day] of [[0,1],[13,1],[4,31],[2,30],[1,0],[7,1.5]])assert.throws(()=>sunSign(month,day));
+const signs=new Set();
+for(let i=0;i<366;i++){
+  const [y,m,d]=shiftDay('2024-01-01',i).split('-').map(Number);
+  const index=sunSign(m,d);
+  assert.equal(SolarUtil.XINGZUO[index],Solar.fromYmd(y,m,d).getXingZuo());
+  signs.add(index);
+}
+assert.equal(signs.size,12);
+assert.equal(noonMoon({year:2024,month:4,day:8}).sign,0);
+assert.equal(noonMoon({year:2026,month:2,day:17}).sign,10);
+const topics=new Set();
+for(let i=0;i<365;i++){
+  const [year,month,day]=shiftDay('2026-01-01',i).split('-').map(Number);
+  const date={year,month,day};
+  const all=new Set();
+  for(let sign=0;sign<12;sign++){
+    const result=horoscope(sign,date);
+    for(const value of [result.topic,result.moon,result.job,result.love,result.money,...result.colour])assert.ok(value);
+    all.add(result.topic);
+    topics.add(result.job);
+  }
+  assert.equal(all.size,12);
+}
+assert.equal(topics.size,36);
+const hours=vm.runInContext('BIRTH_HOURS',astrology);
+assert.equal(hours.length,13);
+for(const hour of hours){
+  const pillar=hourPillar(2000,2,29,hour);
+  assert.equal(pillar.length,2);
+  assert.ok(birthHourLabel(hour).includes(pillar[1]+'時'));
+  for(let branch=0;branch<12;branch++)assert.ok(pillarNote(pillar,branch));
+}
+assert.equal(hourPillar(2000,2,29,0),'庚子');
+assert.equal(hourPillar(2000,2,29,23),'壬子');
+assert.equal(hourPillar(2000,2,29,23),hourPillar(2000,3,1,0));
+assert.throws(()=>hourPillar(2000,2,29,24));
+console.log('PASS 366 month/day inputs, 4380 daily star readings, all birth hours and both parts of 子時');
