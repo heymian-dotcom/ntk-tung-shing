@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://data.weather.gov.hk/weatherAPI/opendata/lunardate.php https://daily.geomancy.net/ https://astrology.com.au/zh-TW/horoscopes/daily-horoscopes/aries https://astrostyle.com/wp-json/wp/v2/as_dailies_post_type https://www.fengshuiweb.co.uk/wp-json/wp/v2/posts https://www.wofs.com/wp-json/wp/v2/posts https://www.astrologyzone.com/wp-json/wp/v2/forecasts https://sallykirkman.com/wp-json/wp/v2/posts; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#faf9f4">
+<meta name="theme-color" content="#fcfbf8">
 <title>牛頭角日曆｜今日通勝、生肖與星座運程</title>
 <meta name="description" content="每日更新生肖評級、占星師預測同通勝專欄，按所在地時間睇時辰宜忌。直接揀生肖或星座睇每日運程，唔使提供生日。">
 <link rel="canonical" href="https://heymian-dotcom.github.io/ntk-tung-shing/">
@@ -16,66 +16,65 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="font" href="serif.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script defer src="lunar.js"></script>
 <script defer src="icons.js"></script>
 <script defer src="sky-data.js"></script>
-<script defer src="calendar.js?v=5"></script>
+<script defer src="calendar.js?v=6"></script>
 <script defer src="tz.js"></script>
 <script defer src="cities.js"></script>
 <script defer src="geo.js"></script>
-<script defer src="horoscope.js?v=5"></script>
-<script defer src="moon.js?v=5"></script>
-<script defer src="share.js?v=5"></script>
-<script defer src="forecasts.js?v=5"></script>
-<script defer src="columns.js?v=5"></script>
-<script defer src="app.js?v=5"></script>
+<script defer src="horoscope.js?v=6"></script>
+<script defer src="moon.js?v=6"></script>
+<script defer src="share.js?v=6"></script>
+<script defer src="forecasts.js?v=6"></script>
+<script defer src="columns.js?v=6"></script>
+<script defer src="app.js?v=6"></script>
 </head>
 <body>
 <header><div class="wrap masthead">
-  <h1><img src="mark.svg" alt="" width="40" height="40">牛頭角日曆</h1>
+  <h1><img src="mark.svg" alt="" width="29" height="29">牛頭角日曆</h1>
   <div class="wherebar">
     <button id="where" aria-label="選擇地區或查看定位狀態" aria-haspopup="dialog"><i data-icon="pin"></i><span id="areaName">香港（預設）</span><span class="small-chevron"></span></button>
     <time id="wallClock">--:--:--</time>
-    <button id="locate" class="outline" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.8"/><path d="M12 1v3M12 20v3M1 12h3m16 0h3"/></svg><span id="locateText">實時定位</span></button>
+    <button id="locate" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.8"/><path d="M12 1v3M12 20v3M1 12h3m16 0h3"/></svg><span id="locateText">實時定位</span></button>
   </div>
-  <button id="share" class="outline"><i data-icon="share"></i>分享<span>日曆</span></button>
+  <button id="share"><i data-icon="share"></i>分享<span>日曆</span></button>
 </div>
 <p class="wrap" id="geoNotice" role="status" hidden></p>
 </header>
 <noscript>請開啟 JavaScript，就可以喺裝置上計算通勝同個人運程。</noscript>
 <main class="wrap">
-<section class="banner" aria-label="公曆與農曆">
-  <canvas id="moonDial" aria-hidden="true"></canvas>
-  <span id="phaseLabel"></span>
+<section class="calendar" aria-label="公曆與農曆">
   <div class="date-copy">
-    <div aria-live="polite" aria-atomic="true">
-      <div class="year"><span id="year"></span><span class="flourish" aria-hidden="true"></span><span id="term"></span></div>
-      <h2 class="date"><span id="month"></span>月<span id="day"></span>日<b id="weekday"></b></h2>
-      <div class="lunar"><strong id="lunar"></strong><span id="ganzhi"></span></div>
-    </div>
-    <div class="date-controls">
-      <button class="round" id="previous" aria-label="上一日"><i data-icon="prev"></i></button>
-      <button id="pick" class="outline"><i data-icon="calendar"></i>選擇日期</button>
-      <button class="round" id="next" aria-label="下一日"><i data-icon="next"></i></button>
+    <div class="date-options">
+      <button id="pick" aria-label="選擇日期" title="選擇日期" aria-haspopup="dialog"><i data-icon="calendar"></i><span id="year"></span><span class="small-chevron"></span></button>
       <button id="today" hidden>返今日</button>
+      <span id="term"></span>
     </div>
+    <h2 class="date" aria-live="polite" aria-atomic="true">
+      <span id="month"></span>月<span id="day"></span>日<b id="weekday"></b>
+    </h2>
+  </div>
+  <div class="lunar">
+    <strong id="lunar"></strong><span id="ganzhi"></span>
+    <span class="phase"><canvas id="moonDial" width="48" height="48" aria-hidden="true"></canvas><span id="phaseLabel"></span></span>
+  </div>
+  <div class="date-controls">
+    <button class="round" id="previous" aria-label="上一日"><i data-icon="prev"></i></button>
+    <div id="weekStrip" role="group" aria-label="本週日期"></div>
+    <button class="round" id="next" aria-label="下一日"><i data-icon="next"></i></button>
   </div>
 </section>
 <nav class="masters" aria-label="名家運程">
-  <a class="master-so" href="https://www.masterso.com/life/life12.php" target="_blank" rel="noreferrer" aria-label="蘇民峰每月生肖運程，開啟官網"><b>蘇民峰</b><span>生肖月運 ↗</span></a>
-  <button type="button" id="mastersZodiac" aria-haspopup="dialog"><span>生肖風水</span><small>麥玲玲 · 李居明<em> · 雨揚</em></small><i data-icon="next"></i></button>
-  <button type="button" id="mastersStar" aria-haspopup="dialog"><span>星座名家</span><small>唐綺陽 · 小孟<em> · Susan Miller</em></small><i data-icon="next"></i></button>
+  <a class="master-so" href="https://www.masterso.com/life/life12.php" target="_blank" rel="noreferrer" aria-label="蘇民峰每月生肖運程，開啟官網"><span>蘇民峰<span class="desktop">生肖</span>月運</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+  <button type="button" id="mastersZodiac" aria-haspopup="dialog"><span>生肖風水</span><small>麥玲玲、李居明</small><i data-icon="next"></i></button>
+  <button type="button" id="mastersStar" aria-haspopup="dialog"><span>星座名家</span><small>唐綺陽、Susan Miller</small><i data-icon="next"></i></button>
 </nav>
-<section class="instant" aria-label="當地時辰宜忌">
-  <div class="live-heading"><i data-icon="time"></i><strong id="periodName"></strong><span id="periodLuck"></span></div>
-  <div class="period-rows"><span><b>宜</b> <span id="periodYi"></span></span><span><b>忌</b> <span id="periodJi"></span></span></div>
-  <button id="sources" class="text-action" aria-haspopup="dialog"><i data-icon="info"></i><span id="dataLabel">資料來源</span></button>
-</section>
 <div class="panels">
-  <section class="card almanac" aria-labelledby="bookTitle">
-    <div class="heading"><h2><i data-icon="book"></i><span id="bookTitle">今日通勝</span></h2>
-      <button class="text-action" id="detail">通勝詳情<i data-icon="plus"></i></button>
+  <section class="almanac" aria-labelledby="bookTitle">
+    <div class="heading"><h2 id="bookTitle">今日通勝</h2>
+      <button class="text-action" id="detail" aria-haspopup="dialog">詳情<i data-icon="next"></i></button>
     </div>
     <div class="activities">
       <div class="row"><h3 class="stamp">宜</h3><div id="yi"></div></div>
@@ -86,20 +85,20 @@
       <div><dt>財神</dt><dd id="wealth"></dd></div>
       <div><dt>喜神</dt><dd id="joy"></dd></div>
     </dl>
-    <aside class="work">
-      <img src="tea.svg" alt="" width="76" height="76">
-      <div><h3 id="workTitle">牛頭角返工貼士</h3><p id="workTip"></p></div>
-    </aside>
-    <div class="column" id="almanacEdition"></div>
-    <div id="ratingsOverview" hidden></div>
+    <section class="instant" aria-label="當地時辰宜忌">
+      <div class="live-heading"><i data-icon="time"></i><strong id="periodName"></strong><span id="periodLuck"></span>
+        <button id="timeTable" class="text-action" aria-haspopup="dialog">十二時辰<i data-icon="next"></i></button>
+      </div>
+      <div class="period-rows"><span><b>宜</b><span id="periodYi"></span></span><span><b>忌</b><span id="periodJi"></span></span></div>
+    </section>
   </section>
-  <section class="card fortune" aria-labelledby="personal">
-    <div class="heading"><h2 id="personal"><i data-icon="stars"></i>每日運程</h2>
+  <section class="fortune" aria-labelledby="personal">
+    <div class="heading"><h2 id="personal">每日運程</h2>
       <button class="text-action" id="reset" hidden><i data-icon="reset"></i>清除重選</button>
     </div>
     <div class="modes" role="group" aria-label="查運程方式">
-      <button id="zodiacTab" aria-pressed="true">生肖運程</button>
-      <button id="starTab" aria-pressed="false">星座運程</button>
+      <button id="zodiacTab" aria-pressed="true">生肖</button>
+      <button id="starTab" aria-pressed="false">星座</button>
       <button id="birthTab" aria-pressed="false">輸入生日</button>
     </div>
     <div id="chooser">
@@ -126,26 +125,38 @@
     <div id="result" hidden tabindex="-1" aria-live="polite"></div>
     <button class="text-action" id="resultShare" hidden><i data-icon="share"></i>分享今日通勝</button>
     <div class="edition-tools">
+      <div class="privacy"><i data-icon="lock"></i>只在本機配對</div>
       <button type="button" id="editionInfo" class="text-action" aria-haspopup="dialog">預測來源</button>
       <button type="button" id="refreshEditions" class="text-action"><i data-icon="reset"></i><span id="editionTime">更新運程</span></button>
     </div>
-    <div class="privacy"><i data-icon="lock"></i>私人資料只喺你部機配對，唔會上傳</div>
   </section>
 </div>
-<section class="card hours" aria-labelledby="hourTitle">
-  <div class="heading">
-    <h2 id="hourTitle"><i data-icon="time"></i>時辰吉凶</h2>
-    <div class="zone"><span id="zoneName">香港時間</span> <span id="clock"></span></div>
+<aside class="work">
+  <h3 id="workTitle">牛頭角返工貼士</h3><p id="workTip"></p>
+</aside>
+<details class="reading-list">
+  <summary>通勝專欄與生肖日評<span class="small-chevron"></span></summary>
+  <div class="extra-columns">
+    <div class="column" id="almanacEdition"></div>
+    <div id="ratingsOverview" hidden></div>
   </div>
-  <ul id="times"></ul>
-  <p id="hourNote"></p>
-  <p id="skyLine" class="hint"></p>
-</section>
+</details>
 <footer>
-  <span>通勝、生肖同星座運程只供娛樂參考。</span>
-  <button class="text-action" id="about"><i data-icon="info"></i>資料來源及私隱</button>
+  <span>通勝及運程只供娛樂參考</span>
+  <div class="references">
+    <button id="sources" class="text-action" aria-haspopup="dialog"><span id="dataLabel">曆法來源</span></button>
+    <button class="text-action" id="about" aria-haspopup="dialog">資料來源及私隱</button>
+  </div>
 </footer>
 </main>
+<template id="hoursTemplate">
+  <div id="hours">
+    <div class="zone"><span id="zoneName">香港時間</span><span id="clock"></span></div>
+    <ul id="times"></ul>
+    <p id="hourNote"></p>
+    <p id="skyLine" class="hint"></p>
+  </div>
+</template>
 <dialog id="dialog" aria-labelledby="modalTitle">
   <div class="heading"><h2 id="modalTitle"></h2><button class="round" aria-label="關閉" id="close"><i data-icon="close"></i></button></div>
   <div id="content"></div>

@@ -19,6 +19,8 @@ function showDay(value){
   data=dayData(key);
   const isToday=key===now.key;
   put('year',data.year+' 年');
+  $('pick').setAttribute('aria-label',data.year+'年，選擇日期');
+  renderWeek();
   put('month',data.month);
   put('day',data.day);
   put('weekday','星期'+'日一二三四五六'[data.week]);
@@ -40,32 +42,53 @@ function momentForDay(){
   // The Moon is geocentric. Locations share one sky instant, even across midnight.
   return key===now.key?Math.floor(Date.now()/60000)*60000:localNoon(key,place.zone);
 }
+// Keep the same seven buttons so focus stays on the chosen weekday.
+function renderWeek(){
+  const strip=$('weekStrip');
+  const start=shiftDay(key,-((data.week+6)%7));
+  for(let i=0;i<7;i++){
+    const when=shiftDay(start,i),date=utcDate(when);
+    const weekday='一二三四五六日'[i];
+    let btn=strip.children[i];
+    if(!btn){
+      btn=document.createElement('button');
+      btn.innerHTML='<span>'+weekday+'</span><b></b>';
+      btn.onclick=()=>showDay(btn.dataset.weekDate);
+      strip.append(btn);
+    }
+    btn.dataset.weekDate=when;
+    btn.disabled=when<MIN_DATE||when>MAX_DATE;
+    btn.lastElementChild.textContent=date.getUTCDate();
+    btn.setAttribute('aria-label',(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日，星期'+weekday);
+    btn.setAttribute('aria-pressed',String(when===key));
+    if(when===now.key)btn.setAttribute('aria-current','date');
+    else btn.removeAttribute('aria-current');
+  }
+}
 function updateDial(){
-  const canvas=$('moonDial'),box=canvas.getBoundingClientRect();
-  if(!box.width||!box.height)return;
-  const ratio=Math.min(3,window.devicePixelRatio||1);
-  canvas.width=Math.round(box.width*ratio);canvas.height=Math.round(box.height*ratio);
+  const phase=phaseAt(momentForDay());
+  const label=$('phaseLabel'),canvas=$('moonDial');
+  label.textContent=phase.label;
+  label.parentElement.title='月面照明約 '+phase.percent+'%';
+  if(!canvas.getBoundingClientRect().width)return;
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
-  ctx.scale(ratio,ratio);
-  const phase=phaseAt(momentForDay());
-  const at=paintAlmanacSky(ctx,box.width,box.height,phase);
-  const label=$('phaseLabel');
-  label.style.left=at.x+'px';label.style.top=at.y+'px';
-  label.textContent=phase.label;
-  label.title='月面照明約 '+phase.percent+'%';
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawPhase(ctx,canvas.width/2,canvas.height/2,canvas.width*.45,phase);
 }
-window.addEventListener('resize',updateDial);
+function showSkyLine(){
+  const moon=moonAt(momentForDay());
+  put('skyLine',(key===now.key?'現時':'當地正午')+'月亮在'+SIGNS[moon.sign][0]+'座，黃經 '+moon.longitude.toFixed(2)+'° · '+moon.source);
+}
 function liveSky(){
   updateDial();
-  const moon=moonAt(momentForDay());
-  put('skyLine',(key===now.key?'現時':'當地正午')+'月亮在'+SIGNS[moon.sign][0]+'座，黃經 '+moon.longitude.toFixed(2)+'° · '+moon.source+' 星曆推算');
+  if(showing==='hours'&&modal.open)showSkyLine();
   if(!$('result').hidden)renderReading();
   if(showing==='sources'&&modal.open)sourceStatus();
 }
 function updateClock(){
   put('wallClock',now.time+':'+now.seconds);
-  put('clock',now.time);
+  if(showing==='hours'&&modal.open)put('clock',key===now.key?now.time:key);
 }
 function showHours(){
   const today=key===now.key;
@@ -73,7 +96,6 @@ function showHours(){
   const current=today?Math.floor((h+1)/2)%12:-1;
   period=hourDetails(data,h);
   updateClock();
-  put('zoneName',place.zone===HK?'香港時間':'當地時間');
   put('periodName',(today?'此刻':'當日正午')+'・'+period.name+'時');
   put('periodLuck',period.luck);
   $('periodLuck').classList.toggle('bad',period.luck==='凶');
@@ -81,6 +103,8 @@ function showHours(){
   put('periodJi',highlights(period.ji).slice(0,3).join('、'));
   put('workTitle',place.source==='default'||place.name==='牛頭角'?'牛頭角返工貼士':place.name+'生活貼士');
   put('workTip',areaTip(data,place,today?h:null));
+  if(showing!=='hours'||!modal.open)return;
+  put('zoneName',place.zone===HK?'香港時間':'當地時間');
   const night=data.hours[12];
   $('times').innerHTML=data.hours.slice(0,12).map((slot,i)=>{
     const {name,luck,god}=h===23&&i===0?night:slot;
@@ -89,10 +113,15 @@ function showHours(){
   }).join('');
   put('hourNote',(h===23?'現正踏入下一個子時，表內已顯示新子時':'子時由前一晚 23:00 至當日 01:00。當晚 23:00 起為下一個子時')+'（'+night.god+'・'+night.luck+'）。');
 }
+$('timeTable').onclick=()=>{
+  openDialog('hours','十二時辰吉凶',$('hoursTemplate').innerHTML);
+  showHours();
+  showSkyLine();
+};
 function showLunarSource(){
   const live=key===hkoState.key&&hkoState.status==='ok';
   put('lunar',live?hkoState.lunar:data.lunar);
-  put('dataLabel',live?'天文台農曆・來源':data.official?'天文台曆表・來源':'曆算資料來源');
+  put('dataLabel',live?'天文台農曆':data.official?'天文台曆表':'曆算資料');
 }
 async function syncLunar(){
   // Only the public Hong Kong calendar day is sent. Never the selected date,
@@ -170,8 +199,8 @@ function mode(next){
     $(id+'Tab').setAttribute('aria-pressed',String(panel===id));
   }
   const both=personal.zodiac!==null&&personal.star!==null;
-  put('zodiacTab',both?'生肖・'+ANIMALS[personal.zodiac]:'生肖運程');
-  put('starTab',both?SIGNS[personal.star][0]+'座':'星座運程');
+  put('zodiacTab',both?'生肖・'+ANIMALS[personal.zodiac]:'生肖');
+  put('starTab',both?SIGNS[personal.star][0]+'座':'星座');
   $('birthForm').hidden=panel!=='birth';
   $('zodiac').hidden=panel!=='zodiac';
   $('star').hidden=panel!=='star';
@@ -204,10 +233,18 @@ function renderReading(){
     '<dl class="advice">'+pair('工作',r.job)+pair('人緣',r.people)+pair('財運',r.money)+(key===now.key?pair('此刻',rightNow(i,period)):'')+'</dl>'+
     (pillar?'<p class="pillar"><strong>時柱 '+pillar+'</strong>　'+pillarNote(pillar,data.branch)+'</p>':'');
 }
+function revealReading(){
+  $('result').focus({preventScroll:true});
+  const section=$('personal').closest('section');
+  const top=section.getBoundingClientRect().top;
+  if(window.innerWidth<=760&&(top<0||top>window.innerHeight/3)){
+    section.scrollIntoView({block:'start'});
+  }
+}
 function choose(kind,index){
   personal[kind]=index;
   mode(kind);
-  $('result').focus({preventScroll:true});
+  revealReading();
 }
 $('zodiac').innerHTML=Array.from(ANIMALS,(a,i)=>'<button type="button" aria-label="屬'+a+'嘅運程">'+portrait(i)+a+'</button>').join('');
 $('star').innerHTML=SIGNS.map(([name,,,alias],i)=>{
@@ -240,7 +277,7 @@ $('birthForm').onsubmit=event=>{
     return;
   }
   mode(y?'zodiac':'star');
-  $('result').focus({preventScroll:true});
+  revealReading();
 };
 $('reset').onclick=()=>{
   const tab=panel==='star'?'star':'zodiac';
@@ -298,7 +335,7 @@ $('pick').onclick=()=>{
 };
 $('detail').onclick=()=>{
   openDialog('details','通勝詳情',
-    '<p>'+data.year+' 年 '+data.month+' 月 '+data.day+' 日 ・ '+$('lunar').textContent+'（'+data.sign+'年）</p>'+
+    '<p class="detail-day"><span>'+data.year+'年'+data.month+'月'+data.day+'日</span><span>'+$('lunar').textContent+'（'+data.sign+'年）</span></p>'+
     '<div class="row"><h3 class="stamp">宜</h3><div>'+list(data.yi)+'</div></div>'+
     '<div class="row"><h3 class="stamp avoid">忌</h3><div>'+list(data.ji)+'</div></div>'+
     '<dl class="more">'+pair('沖煞',data.clash)+pair('吉方','財神在'+data.wealth+'，喜神在'+data.joy)+
@@ -308,7 +345,7 @@ $('detail').onclick=()=>{
 };
 $('about').onclick=()=>{
   openDialog('about','資料來源及私隱',
-   '<h3>日曆同通勝</h3><p>預設香港時間，選擇地點後跟當地鐘面時間換日同劃分時辰。以當地公曆日期查香港曆表，節氣依香港日期顯示。支援 1901 至 2100 年。干支、宜忌、沖煞、方位同時辰由 <a href="https://www.npmjs.com/package/lunar-javascript" rel="noreferrer" target="_blank">lunar-javascript 1.7.9</a> 喺本機推算。首頁節錄常用宜忌，完整清單見「通勝詳情」。唔同版本通勝可能有出入。</p>'+
+   '<h3>日曆同通勝</h3><p>預設香港時間，選擇地點後跟當地鐘面時間換日同劃分時辰。以當地公曆日期查香港曆表，節氣依香港日期顯示。支援 1901 至 2100 年。干支、宜忌、沖煞、方位同時辰由 <a href="https://www.npmjs.com/package/lunar-javascript" rel="noreferrer" target="_blank">lunar-javascript 1.7.9</a> 喺本機推算。首頁節錄常用宜忌，撳「詳情」可睇完整清單。唔同版本通勝可能有出入。</p>'+
    '<h3>牛頭角返工貼士</h3><p>香港各區用同一個時區。返工貼士係按十二值日、星期或節氣，配合牛頭角日常生活寫成，並非實時交通消息或辦公室風水測量。</p>'+
    '<h3>生肖同出生時辰</h3><p>生肖以農曆正月初一劃分，配合所選日子嘅地支睇六合、三合、相沖等關係。填埋出生年份同時辰，就會顯示出生時柱，同日支作簡單比較。用出生地鐘面時間，晚子時由 23:00 起按翌日日干推時柱，冇校正真太陽時。</p>'+
    '<h3>星座運程</h3><p>用公曆月日按常見太陽星座日期表換算。交界日可能因年份同出生時間有出入，你可以直接揀已知嘅星座。射手座又叫人馬座，摩羯座又叫山羊座。</p>'+
@@ -404,7 +441,8 @@ function setPlace(value){
   const follow=key===now.key;
   place=value;
   now=localClock(place.zone);
-  put('areaName',areaCaption());
+  put('areaName',place.source==='default'?'香港':areaCaption());
+  if(place.source==='default')$('areaName').append(editionNode('span','（預設）','visually-hidden'));
   $('where').title=areaCaption()+' · '+place.zone+'（撳入更改）';
   $('where').setAttribute('aria-label','地點 '+areaCaption()+'，撳入更改');
   showDay(follow?now.key:key);
@@ -643,7 +681,7 @@ function previewBlock(kind,index){
 function expertPreview(kind){
   const target=$('expert');
   target.replaceChildren();
-  target.hidden=kind==='birth';
+  target.hidden=kind==='birth'||personal[kind]===null;
   if(target.hidden)return;
   if(kind==='star'){
     target.append(previewBlock('chinese',personal.star),previewBlock('star',personal.star));
@@ -661,7 +699,7 @@ function showEditions(){
   column.append(editionNode('small',entry?'每日通勝專欄 · 宜忌同生肖圖表（英文）':missingEdition('almanac')));
   if(entry&&feeds.almanac.status==='failed')column.append(editionNode('small','更新失敗，顯示早前取得嘅同日資料。'));
   const zodiac=editionFor(feeds.zodiac.records,key),ratings=$('ratingsOverview');
-  ratings.hidden=!zodiac||$('result').hidden;
+  ratings.hidden=!zodiac;
   ratings.replaceChildren();
   if(!ratings.hidden){
     ratings.append(editionNode('h3','十二生肖日評'),gradeList(zodiac),
@@ -673,8 +711,8 @@ function showEditions(){
   if(showing==='columns'&&modal.open)renderDailyPanels();
   $('refreshEditions').disabled=refreshActive;
   const feed=panel==='star'?[feeds.chinese,feeds.star].find(x=>x.status==='failed')||feeds.chinese:feeds.zodiac;
-  put('editionTime',refreshActive?'查閱中…':feed.status==='failed'?'重試連線':
-    (feed.checked?stampWhen(feed.checked)+' 已查閱 · ':'')+'更新');
+  put('editionTime',refreshActive?'更新中':feed.status==='failed'?'重試':'更新');
+  $('refreshEditions').title=feed.checked?'上次查閱 '+stampWhen(feed.checked)+'，重新查閱':'重新查閱';
   if(showing==='editions'&&modal.open)updateSourceList();
 }
 function updateSourceList(){
