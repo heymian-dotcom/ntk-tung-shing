@@ -35,15 +35,17 @@ function dayData(key){
   const l=Solar.fromYmd(year,month,day).getLunar();
   const monthName=trad(l.getMonthInChinese()).replace('冬','十一').replace('臘','十二');
   const next=l.getNextJieQi(true);
+  const official=tableDate(key);
+  const nextKey=official?Object.keys(HKO_TERMS).find(k=>k>key):null;
   return {
     year,month,day,week:utcDate(key).getUTCDay(),
-    lunar:'農曆'+monthName+'月'+l.getDayInChinese(),
+    lunar:official||'農曆'+monthName+'月'+l.getDayInChinese(),official:!!official,
     ganzhi:l.getYearInGanZhi()+'年 '+l.getMonthInGanZhi()+'月 '+l.getDayInGanZhi()+'日',
     sign:trad(l.getYearShengXiao()),branch:l.getDayZhiIndex(),stem:l.getDayGanIndex(),
     yi:l.getDayYi().map(trad),ji:l.getDayJi().map(trad),
     clash:'沖'+trad(l.getDayChongShengXiao())+' 煞'+trad(l.getDaySha()),
     wealth:trad(l.getDayPositionCaiDesc()),joy:trad(l.getDayPositionXiDesc()),
-    term:trad(l.getJieQi()), nextTerm:trad(next.getName())+'（'+next.getSolar().getMonth()+' 月 '+next.getSolar().getDay()+' 日）',
+    term:official?(HKO_TERMS[key]||''):trad(l.getJieQi()), nextTerm:nextKey?HKO_TERMS[nextKey]+'（'+Number(nextKey.slice(5,7))+' 月 '+Number(nextKey.slice(8))+' 日）':trad(next.getName())+'（'+next.getSolar().getMonth()+' 月 '+next.getSolar().getDay()+' 日）',
     officer:trad(l.getZhiXing()),god:trad(l.getDayTianShen())+'（'+l.getDayTianShenLuck()+'）',
     hours:l.getTimes().map(h=>({name:h.getZhi(),luck:h.getTianShenLuck(),god:trad(h.getTianShen())}))
   };
@@ -101,4 +103,41 @@ function readingFor(sign,data){
   const n=Math.floor(Date.UTC(data.year,data.month-1,data.day)/86400000);
   const pick=(list,factor,step)=>list[((n*step+sign*factor+data.month*3+data.stem)%12+12)%12];
   return {heading,note,job:pick(jobs,5,2),people:pick(people,7,4),money:pick(money,11,6)};
+}
+
+// HK civil calendar. The leap month names and month starts are from HKO.
+function tableDate(key){
+  if(typeof HKO_STARTS==='undefined'||key<'2025-01-01'||key>'2032-12-31')return '';
+  const month=Object.keys(HKO_STARTS).reverse().find(k=>k<=key);
+  const n=(utcDate(key)-utcDate(month))/86400000+1;
+  const numerals='〇一二三四五六七八九十';
+  const day=n===30?'三十':n===20?'二十':n<=10?'初'+numerals[n]:(n<20?'十':'廿')+numerals[n%10];
+  return '農曆'+HKO_STARTS[month]+day;
+}
+function hourDetails(date,hour){
+  const l=Solar.fromYmdHms(date.year,date.month,date.day,hour,0,0).getLunar();
+  const t=l.getTime();
+  return {name:t.getZhi(),branch:t.getZhiIndex(),god:trad(t.getTianShen()),luck:t.getTianShenLuck(),
+    yi:t.getYi().map(trad),ji:t.getJi().map(trad)};
+}
+function rightNow(sign,period){
+  const diff=Math.abs(sign-period.branch);
+  let tip='先完成手頭一件小事。';
+  if((sign+period.branch)%12===1)tip='時支六合，適合同拍檔交流。';
+  else if(diff===4||diff===8)tip='時支同屬三合局，試吓搵人幫手。';
+  else if(diff===6)tip='時支相沖，答覆前對多次細節。';
+  else if(diff===0)tip='時支相同，留少少時間畀自己。';
+  else if(period.yi.includes('出行'))tip='有外出安排就先睇吓路線。';
+  else if(period.yi.includes('交易'))tip='睇清楚條款，遇到唔明就問。';
+  else if(period.ji.includes('出行'))tip='出門預鬆車程，唔使趕。';
+  return period.name+'時 · '+tip;
+}
+function areaTip(d,place,hour){
+  if(place.source==='default'||place.name==='牛頭角')return workTip(d);
+  const daily=['將想做嘅事寫低，揀一樣開始。','清走唔再需要嘅舊檔案。','同一個幫過你嘅人講聲多謝。',
+    '工作同休息都預番少少時間。','出發前確認好集合時間同地點。','跟進一件未有回音嘅事。',
+    '留意容易漏嘅細節。','過馬路記得收起電話。','將做完嘅事同拍檔交代清楚。',
+    '執好單據，方便之後對數。','同朋友分享新發現。','留一段安靜時間畀自己。'];
+  const start=hour==null?'':hour<6?'夜深，記得休息。':hour<12?'早晨！':hour<14?'食晏時放低手機，抖一抖。':hour<18?'下晝起身行幾步，鬆一鬆。':'夜晚留時間畀自己。';
+  return start+'「'+d.officer+'日」'+daily['建除滿平定執破危成收開閉'.indexOf(d.officer)];
 }
