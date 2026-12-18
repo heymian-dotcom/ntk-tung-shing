@@ -13,67 +13,78 @@ function publicAlmanac(){
 }
 
 // Redraw only the public card on a clean surface. No screen or DOM capture.
-function drawCard(ctx,card,art){
-  const ink='#183f3b',green='#1c7261',red='#c44428',cream='#fff3d5',muted='#596b60';
+function drawCard(ctx,card,mark){
+  const ink='#222722',green='#296953',red='#b4442b',muted='#656961';
   const serif='Almanac, "Songti TC", "Noto Serif CJK HK", serif';
   const sans='"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK HK", sans-serif';
-  const text=(s,x,y,size,colour=ink,align='left',max=980,face=sans,weight=500)=>{
+  function text(value,x,y,size,colour=ink,weight=500,face=sans,max=930,align='left',baseline='middle'){
     ctx.fillStyle=colour;
     ctx.font=weight+' '+size+'px '+face;
-    ctx.textBaseline='middle';ctx.textAlign=align;
-    ctx.fillText(s,x,y,max);
-  };
-  function box(x,y,w,h,r,fill){
-    ctx.fillStyle=fill;
+    ctx.textBaseline=baseline;
+    ctx.textAlign=align;
+    ctx.fillText(value,x,y,max);
+    return Math.min(max,ctx.measureText(value).width);
+  }
+  function rule(y){
+    ctx.fillStyle='#dbdcd5';
+    ctx.fillRect(78,y,924,2);
+  }
+  function seal(x,y,w,h,fill,stroke=false){
     ctx.beginPath();
+    const r=12;
     ctx.moveTo(x+r,y);
     ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
     ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);
-    ctx.closePath();ctx.fill();
+    ctx.closePath();
+    if(stroke){ctx.lineWidth=3;ctx.strokeStyle=fill;ctx.stroke()}
+    else{ctx.fillStyle=fill;ctx.fill()}
   }
-  ctx.fillStyle='#fffefa';ctx.fillRect(0,0,1080,1350);
+  ctx.fillStyle='#fcfbf8';
+  ctx.fillRect(0,0,1080,1350);
+  if(mark)ctx.drawImage(mark,78,62,57,57);
+  text('牛頭角日曆',mark?156:78,91,42,ink,700,serif);
+  text('香港時間',1002,94,32,muted,400,sans,250,'right');
+  rule(167);
   const phase=phaseAt(Date.parse(card.today+'T12:00:00+08:00'));
-  const dial=paintAlmanacSky(ctx,1080,555,phase);
-  if(art.mark)ctx.drawImage(art.mark,62,58,61,61);
-  text('牛頭角日曆',art.mark?144:62,92,43,cream,'left',355,serif,700);
-  text(card.year+' 年',65,199,42,'#f5d391','left',235,serif,600);
-  text(card.month+'月'+card.day+'日',55,301,103,cream,'left',490,serif,700);
-  const right=Math.min(490,ctx.measureText(card.month+'月'+card.day+'日').width)+81;
-  box(right,241,50,115,8,red);
-  [...card.weekday].forEach((s,i)=>text(s,right+25,265+34*i,30,'#fffefa','center',46,serif,700));
-  text(card.lunar,62,420,46,cream,'left',495,sans,600);
-  text(card.ganzhi,64,486,35,'#d3e4dc','left',525);
-  text(phase.label,dial.x,dial.y+20,37,'#f8dea4','center',238,serif,600);
-  ctx.fillStyle='#d6b775';ctx.fillRect(0,555,1080,4);
-  function row(label,items,y,colour){
-    box(60,y-42,84,84,42,colour);
-    text(label,102,y,51,'#fffefa','center',75,serif,700);
-    text(items.join('　'),182,y,52,ink,'left',840,sans,600);
+  text(card.year+' 年',78,253,41,muted);
+  const labelWidth=text(phase.label,1002,253,34,muted,400,sans,180,'right');
+  drawPhase(ctx,1002-labelWidth-37,252,19,phase);
+  let x=72;
+  for(const unit of [card.month,'月',card.day,'日']){
+    const digit=typeof unit==='number';
+    x+=text(String(unit),x,455,digit?166:84,ink,700,serif,digit?233:100,'left','alphabetic')+(digit?15:30);
   }
-  row('宜',card.yi,677,green);row('忌',card.ji,795,red);
-  ctx.fillStyle='#dbddcf';ctx.fillRect(60,876,960,2);
+  seal(x+8,318,63,144,red,true);
+  Array.from(card.weekday).forEach((s,i)=>text(s,x+39.5,347+i*42,37,red,700,serif,50,'center'));
+  const lunarWidth=text(card.lunar,78,555,43,ink,500,sans,380);
+  ctx.fillStyle='#d5d5cc';ctx.fillRect(110+lunarWidth,534,2,42);
+  text(card.ganzhi,145+lunarWidth,555,40,muted,400,sans,850-lunarWidth);
+  rule(634);
+  function row(label,items,y,colour,fill){
+    seal(78,y-41,82,82,fill);
+    text(label,119,y-2,51,colour,700,serif,65,'center');
+    text(items.join('　'),198,y,51,ink,500,sans,804);
+  }
+  row('宜',card.yi,741,green,'#e9f2ec');
+  row('忌',card.ji,869,red,'#f9ede7');
   [['值日',card.officer],['財神',card.wealth],['喜神',card.joy]].forEach(([label,value],i)=>{
-    const x=82+i*337;
-    text(label,x,941,37,muted);
-    text(value,x+108,941,45,ink,'left',130,sans,700);
-    if(i<2){ctx.fillStyle='#d7d9cb';ctx.fillRect(x+286,919,2,42)}
+    const left=78+i*362;
+    text(label,left,997,37,muted);
+    text(value,left+100,997,43,ink,600,sans,105);
   });
-  box(50,1002,980,253,26,'#fcf1dc');
-  if(art.tea)ctx.drawImage(art.tea,77,1052,143,137);
-  const start=art.tea?250:93;
-  text('牛頭角返工貼士',start,1052,41,'#984322','left',720,serif,700);
+  rule(1072);
+  text('牛頭角返工貼士',78,1146,42,ink,700,serif);
+  text('只供民俗參考',1002,1146,30,muted,400,sans,285,'right');
   const lines=[];
   let part='';
   for(const char of card.tip){
-    if(part.length>=19&&!/[。！？，、」]/.test(char)){
+    if(part.length>=22&&!/[。！？，、」]/.test(char)){
       lines.push(part);part='';
     }
     part+=char;
   }
   if(part)lines.push(part);
-  lines.forEach((s,i)=>text(s,start,(lines.length<3?1123:1110)+i*51,38,'#4d4536','left',993-start));
-  text('香港時間',60,1300,31,muted);
-  text('通勝宜忌節錄・只供民俗參考',1020,1300,31,muted,'right');
+  lines.forEach((s,i)=>text(s,78,1218+i*58,39,'#50554e',400,sans,924));
 }
 async function renderPublicPNG(card){
   const loadArt=source=>new Promise(resolve=>{
@@ -82,12 +93,12 @@ async function renderPublicPNG(card){
     img.onerror=()=>resolve(null);
     img.src=source;
   });
-  const [mark,tea]=await Promise.all([loadArt('mark.svg'),loadArt('tea.svg'),document.fonts?.ready]);
+  const [mark]=await Promise.all([loadArt('mark.svg'),document.fonts?.ready]);
   const canvas=document.createElement('canvas');
   canvas.width=1080;canvas.height=1350;
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)throw new Error('Canvas unavailable');
-  drawCard(ctx,card,{mark,tea});
+  drawCard(ctx,card,mark);
   return new Promise((resolve,reject)=>{
     canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG unavailable')),'image/png');
   });
