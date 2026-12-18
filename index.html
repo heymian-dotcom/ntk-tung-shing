@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://data.weather.gov.hk/weatherAPI/opendata/lunardate.php; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://data.weather.gov.hk/weatherAPI/opendata/lunardate.php https://daily.geomancy.net/ https://astrology.com.au/zh-TW/horoscopes/daily-horoscopes/aries https://astrostyle.com/wp-json/wp/v2/as_dailies_post_type https://www.fengshuiweb.co.uk/wp-json/wp/v2/posts; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#faf9f4">
 <title>牛頭角日曆｜今日通勝、生肖與星座運程</title>
-<meta name="description" content="按所在地時間睇每日黃曆、時辰吉凶同生活貼士。直接揀生肖或星座睇每日運程，唔使提供生日。">
+<meta name="description" content="每日更新生肖評級、占星師預測同通勝專欄，按所在地時間睇時辰宜忌。直接揀生肖或星座睇每日運程，唔使提供生日。">
 <link rel="canonical" href="https://heymian-dotcom.github.io/ntk-tung-shing/">
 <meta property="og:title" content="牛頭角日曆｜每日通勝">
 <meta property="og:description" content="實時定位、通勝宜忌同時辰吉凶。直接揀生肖或星座就可以睇運程，唔使提供生日。">
@@ -16,17 +16,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="font" href="serif.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script defer src="lunar.js"></script>
 <script defer src="icons.js"></script>
 <script defer src="sky-data.js"></script>
-<script defer src="calendar.js?v=3"></script>
+<script defer src="calendar.js?v=4"></script>
 <script defer src="tz.js"></script>
 <script defer src="cities.js"></script>
 <script defer src="geo.js"></script>
-<script defer src="horoscope.js?v=3"></script>
+<script defer src="horoscope.js?v=4"></script>
 <script defer src="share.js"></script>
-<script defer src="app.js?v=3"></script>
+<script defer src="forecasts.js?v=4"></script>
+<script defer src="app.js?v=4"></script>
 </head>
 <body>
 <header><div class="wrap masthead">
@@ -81,9 +82,11 @@
       <img src="tea.svg" alt="" width="76" height="76">
       <div><h3 id="workTitle">牛頭角返工貼士</h3><p id="workTip"></p></div>
     </aside>
+    <div class="column" id="almanacEdition"></div>
+    <div id="ratingsOverview" hidden></div>
   </section>
   <section class="card fortune" aria-labelledby="personal">
-    <div class="heading"><h2 id="personal"><i data-icon="stars"></i>個人運程</h2>
+    <div class="heading"><h2 id="personal"><i data-icon="stars"></i>每日運程</h2>
       <button class="text-action" id="reset" hidden><i data-icon="reset"></i>清除重選</button>
     </div>
     <div class="modes" role="group" aria-label="查運程方式">
@@ -109,9 +112,15 @@
         <button class="primary" id="readBirth" type="submit">睇星座運程</button>
       </form>
     </div>
+    <div class="expert" id="expert" aria-live="polite" hidden></div>
+    <div class="localCaption" id="localCaption" hidden>本站解讀</div>
     <div id="result" hidden tabindex="-1" aria-live="polite"></div>
     <button class="text-action" id="resultShare" hidden><i data-icon="share"></i>分享今日通勝</button>
-    <div class="privacy"><i data-icon="lock"></i>只喺你部機計算，資料唔會上傳或儲存</div>
+    <div class="edition-tools">
+      <button type="button" id="editionInfo" class="text-action" aria-haspopup="dialog">預測來源</button>
+      <button type="button" id="refreshEditions" class="text-action"><i data-icon="reset"></i><span id="editionTime">更新運程</span></button>
+    </div>
+    <div class="privacy"><i data-icon="lock"></i>私人資料只喺你部機配對，唔會上傳</div>
   </section>
 </div>
 <section class="card hours" aria-labelledby="hourTitle">
