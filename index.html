@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://data.weather.gov.hk/weatherAPI/opendata/lunardate.php https://daily.geomancy.net/ https://astrology.com.au/zh-TW/horoscopes/daily-horoscopes/aries https://astrostyle.com/wp-json/wp/v2/as_dailies_post_type https://www.fengshuiweb.co.uk/wp-json/wp/v2/posts; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://data.weather.gov.hk/weatherAPI/opendata/lunardate.php https://daily.geomancy.net/ https://astrology.com.au/zh-TW/horoscopes/daily-horoscopes/aries https://astrostyle.com/wp-json/wp/v2/as_dailies_post_type https://www.fengshuiweb.co.uk/wp-json/wp/v2/posts https://www.wofs.com/wp-json/wp/v2/posts https://www.astrologyzone.com/wp-json/wp/v2/forecasts https://sallykirkman.com/wp-json/wp/v2/posts; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#faf9f4">
 <title>牛頭角日曆｜今日通勝、生肖與星座運程</title>
@@ -16,18 +16,20 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="font" href="serif.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script defer src="lunar.js"></script>
 <script defer src="icons.js"></script>
 <script defer src="sky-data.js"></script>
-<script defer src="calendar.js?v=4"></script>
+<script defer src="calendar.js?v=5"></script>
 <script defer src="tz.js"></script>
 <script defer src="cities.js"></script>
 <script defer src="geo.js"></script>
-<script defer src="horoscope.js?v=4"></script>
-<script defer src="share.js"></script>
-<script defer src="forecasts.js?v=4"></script>
-<script defer src="app.js?v=4"></script>
+<script defer src="horoscope.js?v=5"></script>
+<script defer src="moon.js?v=5"></script>
+<script defer src="share.js?v=5"></script>
+<script defer src="forecasts.js?v=5"></script>
+<script defer src="columns.js?v=5"></script>
+<script defer src="app.js?v=5"></script>
 </head>
 <body>
 <header><div class="wrap masthead">
@@ -44,7 +46,8 @@
 <noscript>請開啟 JavaScript，就可以喺裝置上計算通勝同個人運程。</noscript>
 <main class="wrap">
 <section class="banner" aria-label="公曆與農曆">
-  <img class="city" src="kwun-tong.webp" alt="太陽映照九龍東山巒同舊工廈，紅銀色列車駛過牛頭角高架橋" fetchpriority="high">
+  <canvas id="moonDial" aria-hidden="true"></canvas>
+  <span id="phaseLabel"></span>
   <div class="date-copy">
     <div aria-live="polite" aria-atomic="true">
       <div class="year"><span id="year"></span><span class="flourish" aria-hidden="true"></span><span id="term"></span></div>
@@ -59,6 +62,11 @@
     </div>
   </div>
 </section>
+<nav class="masters" aria-label="名家運程">
+  <a class="master-so" href="https://www.masterso.com/life/life12.php" target="_blank" rel="noreferrer" aria-label="蘇民峰每月生肖運程，開啟官網"><b>蘇民峰</b><span>生肖月運 ↗</span></a>
+  <button type="button" id="mastersZodiac" aria-haspopup="dialog"><span>生肖風水</span><small>麥玲玲 · 李居明<em> · 雨揚</em></small><i data-icon="next"></i></button>
+  <button type="button" id="mastersStar" aria-haspopup="dialog"><span>星座名家</span><small>唐綺陽 · 小孟<em> · Susan Miller</em></small><i data-icon="next"></i></button>
+</nav>
 <section class="instant" aria-label="當地時辰宜忌">
   <div class="live-heading"><i data-icon="time"></i><strong id="periodName"></strong><span id="periodLuck"></span></div>
   <div class="period-rows"><span><b>宜</b> <span id="periodYi"></span></span><span><b>忌</b> <span id="periodJi"></span></span></div>
@@ -113,6 +121,7 @@
       </form>
     </div>
     <div class="expert" id="expert" aria-live="polite" hidden></div>
+    <button type="button" id="moreColumns" aria-haspopup="dialog" class="text-action" hidden></button>
     <div class="localCaption" id="localCaption" hidden>本站解讀</div>
     <div id="result" hidden tabindex="-1" aria-live="polite"></div>
     <button class="text-action" id="resultShare" hidden><i data-icon="share"></i>分享今日通勝</button>
