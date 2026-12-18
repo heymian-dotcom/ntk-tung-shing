@@ -92,7 +92,7 @@ dd{font-size:1.05rem;font-weight:600;letter-spacing:.025em}
 .work p{font-size:1rem;line-height:1.65;margin-top:.25rem;color:#514839}
 .fortune{padding-bottom:20px}
 #chooser{flex:1}
-.modes{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#f0f1ea;border-radius:11px;margin:17px 0 15px;gap:4px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;background:#f0f1ea;border-radius:11px;margin:17px 0 15px;gap:4px}
 .modes button{border-radius:8px;height:37px;color:#51635c;font-weight:500}
 .modes button[aria-pressed=true],.primary{background:#1c6157;color:#fffefa}
 .zodiac{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;flex:1}
@@ -114,7 +114,7 @@ dd{font-size:1.05rem;font-weight:600;letter-spacing:.025em}
 footer{color:var(--muted);padding:18px 0 30px;font-size:.875rem;gap:4px}
 #birthForm{margin:auto 0}
 #birthForm label{font-weight:500}
-.fields{display:grid;grid-template-columns:1.23fr 1fr 1fr;gap:10px;margin:8px 0}
+.fields{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;margin:8px 0}
 input,select{width:100%;min-width:0;min-height:44px;border-radius:9px;background:#fffefa;border:1px solid #b5c1b8;padding:8px 12px;font-size:1rem}
 .select{position:relative;display:inline-flex}
 select{appearance:none;padding-right:31px}
@@ -123,7 +123,7 @@ select{appearance:none;padding-right:31px}
 .error{color:#ae321a}
 .primary{min-height:44px;font-size:1rem;border-radius:10px;width:100%;margin-top:16px;gap:7px}
 #result{flex:1;outline:none}
-.reading{gap:14px;margin:16px 0 12px;padding:12px;background:#eff5ec;border-radius:10px}
+.reading{gap:14px;margin:0 0 12px;padding:12px;background:#eff5ec;border-radius:10px}
 .reading svg{width:54px;color:#24554e}
 .reading strong{display:block;font-size:1.2rem;margin-bottom:2px}
 .reading p{font-size:.95rem;color:#36564e}
@@ -324,4 +324,41 @@ body.sharing .heading{margin-bottom:12px}
  #poster{grid-row:1/6;grid-column:1;margin:0}
  #preview{width:min(100%,46vh)}
  #sendImage{margin-top:8px}
+}
+
+#star button{font-size:.93rem;white-space:nowrap}
+#star svg{width:clamp(36px,3.3vw,46px)}
+.birth-label,.sky-note,.sky-note span{display:flex;align-items:center}
+.birth-label,.sky-note{justify-content:space-between;gap:6px;flex-wrap:wrap}
+.birth-label span,.sky-note,.pillar{font-size:.875rem;color:var(--muted)}
+.hour-choice{display:flex;margin-bottom:8px}
+.hour-choice select:disabled{opacity:1;cursor:default;background:var(--page);color:var(--muted)}
+.star-reading{background:#edf3ef}
+.star-reading svg{width:60px}
+.star-reading strong{letter-spacing:.03em}
+.sky-note,.pillar{margin:14px 0 0;padding:10px 0 0;border-top:1px dashed var(--line)}
+.pillar strong{color:var(--green)}
+.swatch{width:14px;height:14px;display:inline-block;border-radius:100%;margin-right:7px;box-shadow:inset 0 0 0 1px #183f3b20}
+.coral{background:#e36d56}.pine{background:#236951}.amber{background:#ebaf3f}.sea{background:#377fa6}
+.orange{background:#e77835}.olive{background:#8e9e53}.rose{background:#e49aab}.plum{background:#88496e}
+.indigo{background:#454c9b}.chestnut{background:#87553b}.aqua{background:#53afaf}.lilac{background:#af8cd2}
+@media(min-width:761px) and (max-width:940px),(max-width:390px){
+ #star{column-gap:1px}
+ #star button,.modes button{font-size:.875rem}
+ .fields{gap:6px}
+ .fields input,.fields select{padding-left:8px}
+ .fields select{padding-right:18px}
+ .fields .select:after{right:9px}
+}
+@media(max-width:355px){
+ #star{grid-template-columns:repeat(4,1fr)}
+ .birth-label span{font-size:.8125rem}
+ .star-reading{gap:8px;padding:10px}
+ .star-reading strong{font-size:1.04rem}
+ .star-reading svg{width:46px}
+}
+.advice dd,.pillar{text-wrap:pretty}
+@media(max-width:375px){
+ #star{grid-template-columns:repeat(4,1fr)}
+ #star button{font-size:.94rem}
 }

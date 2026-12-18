@@ -6,7 +6,8 @@ const list=items=>items.map(i=>'<span>'+i+'</span>').join('');
 const pair=(title,line)=>'<div><dt>'+title+'</dt><dd>'+line+'</dd></div>';
 const modal=$('dialog');
 const content=$('content');
-let now=hongKong(), key=now.key, data, selected=null, showing='';
+let now=hongKong(), key=now.key, data, showing='', panel='zodiac';
+let personal={zodiac:null,star:null,pillar:null};
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 
 function showDay(value){
@@ -28,7 +29,7 @@ function showDay(value){
   $('previous').disabled=value===MIN_DATE;
   $('next').disabled=value===MAX_DATE;
   showHours();
-  if(selected!==null)renderReading();
+  if(!$('result').hidden)renderReading();
 }
 function showHours(){
   const today=key===now.key;
@@ -61,61 +62,105 @@ function clearError(){
   $('error').hidden=true;
   put('error','');
 }
-function clearForm(){
-  $('birthForm').reset();
-  $('by').value='';
-  $('bm').value='';
-  $('bd').value='';
+function updateBirthFields(){
+  const withYear=$('by').value.trim()!=='';
+  const hour=$('bh');
+  hour.disabled=!withYear;
+  if(!withYear)hour.value='';
+  hour.options[0].textContent=withYear?'出生時辰（選填，唔知可略過）':'填埋年份就可以揀出生時辰';
+  put('birthHint',withYear?'時辰只用嚟推算傳統時柱，唔會影響星座。':'只填月日睇星座，填埋年份可以一齊睇生肖。');
+  put('readBirth',withYear?'睇生肖同星座運程':'睇星座運程');
   clearError();
 }
-function mode(birth){
-  clearForm();
-  $('zodiacTab').setAttribute('aria-pressed',String(!birth));
-  $('birthTab').setAttribute('aria-pressed',String(birth));
-  $('birthForm').hidden=!birth;
-  $('zodiac').hidden=birth;
+function clearForm(){
+  $('birthForm').reset();
+  for(const id of ['by','bm','bd','bh'])$(id).value='';
+  updateBirthFields();
 }
-function reset(){
-  selected=null;
-  $('chooser').hidden=false;
-  $('resultShare').hidden=$('result').hidden=$('reset').hidden=true;
-  $('result').replaceChildren();
-  mode(false);
+function mode(next){
+  if(next==='birth'&&panel==='birth')return;
+  clearForm();
+  panel=next;
+  if(panel==='birth')personal={zodiac:null,star:null,pillar:null};
+  const hasResult=panel!=='birth'&&personal[panel]!==null;
+  for(const id of ['zodiac','star','birth']){
+    $(id+'Tab').setAttribute('aria-pressed',String(panel===id));
+  }
+  const both=personal.zodiac!==null&&personal.star!==null;
+  put('zodiacTab',both?'生肖・'+ANIMALS[personal.zodiac]:'生肖運程');
+  put('starTab',both?SIGNS[personal.star][0]+'座':'星座運程');
+  $('birthForm').hidden=panel!=='birth';
+  $('zodiac').hidden=panel!=='zodiac';
+  $('star').hidden=panel!=='star';
+  $('chooser').hidden=hasResult;
+  $('resultShare').hidden=$('result').hidden=!hasResult;
+  $('reset').hidden=personal.zodiac===null&&personal.star===null;
+  if(hasResult)renderReading();
+  else $('result').replaceChildren();
+}
+function reset(next='zodiac'){
+  personal={zodiac:null,star:null,pillar:null};
+  mode(next);
 }
 function renderReading(){
-  const r=readingFor(selected,data);
-  $('result').innerHTML='<div class="reading">'+portrait(selected)+'<div><strong>屬'+ANIMALS[selected]+'・'+r.heading+'</strong><p>'+r.note+'</p></div></div>'+
-    '<dl class="advice">'+pair('工作',r.job)+pair('人緣',r.people)+pair('財運',r.money)+'</dl>';
+  if(panel==='star'){
+    const i=personal.star,name=SIGNS[i][0]+'座';
+    const r=horoscope(i,data);
+    const meta=(SIGNS[i][3]?'即'+SIGNS[i][3]+' · ':'')+signDates(i)+' · '+'火土風水'[i%4]+'象';
+    $('result').innerHTML='<div class="reading star-reading">'+starIcon(i)+'<div><strong>'+name+'・'+r.topic+'</strong><p>'+meta+'</p></div></div>'+
+      '<dl class="advice">'+pair('工作',r.job)+pair('感情',r.love)+pair('財運',r.money)+'</dl>'+
+      '<div class="sky-note"><span><i class="swatch '+r.colour[1]+'"></i>幸運色　'+r.colour[0]+'</span><span>正午月亮在'+r.moon+'</span></div>';
+    return;
+  }
+  const i=personal.zodiac,r=readingFor(i,data),pillar=personal.pillar;
+  $('result').innerHTML='<div class="reading">'+portrait(i)+'<div><strong>屬'+ANIMALS[i]+'・'+r.heading+'</strong><p>'+r.note+'</p></div></div>'+
+    '<dl class="advice">'+pair('工作',r.job)+pair('人緣',r.people)+pair('財運',r.money)+'</dl>'+
+    (pillar?'<p class="pillar"><strong>時柱 '+pillar+'</strong>　'+pillarNote(pillar,data.branch)+'</p>':'');
 }
-function choose(index){
-  selected=index;
-  clearForm();
-  $('chooser').hidden=true;
-  $('resultShare').hidden=$('result').hidden=$('reset').hidden=false;
-  renderReading();
+function choose(kind,index){
+  personal[kind]=index;
+  mode(kind);
   $('result').focus({preventScroll:true});
 }
 $('zodiac').innerHTML=Array.from(ANIMALS,(a,i)=>'<button type="button" aria-label="屬'+a+'嘅運程">'+portrait(i)+a+'</button>').join('');
-Array.from($('zodiac').children).forEach((button,i)=>button.onclick=()=>choose(i));
-$('zodiacTab').onclick=()=>mode(false);
-$('birthTab').onclick=()=>{if($('birthForm').hidden){mode(true);$('by').focus({preventScroll:true})}};
+$('star').innerHTML=SIGNS.map(([name,,,alias],i)=>{
+  const label=name+'座'+(alias?'（'+alias+'）':'')+' '+signDates(i);
+  return '<button type="button" title="'+label+'" aria-label="'+label+'嘅運程">'+starIcon(i)+name+'座</button>';
+}).join('');
+for(const kind of ['zodiac','star']){
+  Array.from($(kind).children).forEach((button,i)=>button.onclick=()=>choose(kind,i));
+  $(kind+'Tab').onclick=()=>mode(kind);
+}
+$('birthTab').onclick=()=>mode('birth');
 $('bm').insertAdjacentHTML('beforeend',options(1,12,' 月'));
 $('bd').insertAdjacentHTML('beforeend',options(1,31,' 日'));
-$('birthForm').oninput=clearError;
+for(const h of BIRTH_HOURS)$('bh').add(new Option(birthHourLabel(h),String(h)));
+$('birthForm').oninput=updateBirthFields;
+$('birthForm').onchange=updateBirthFields;
 $('birthForm').onsubmit=event=>{
   event.preventDefault();
   tick();
+  const y=$('by').value.trim(),m=Number($('bm').value),d=Number($('bd').value),h=$('bh').value;
   try{
-    const idx=birthdaySign($('by').value.trim(),Number($('bm').value),Number($('bd').value),now.key);
-    choose(idx);
+    const star=sunSign(m,d);
+    const zodiac=y?birthdaySign(y,m,d,now.key):null;
+    const pillar=y&&h!==''?hourPillar(Number(y),m,d,Number(h)):null;
+    personal={zodiac,star,pillar};
   }catch(err){
     $('birthHint').hidden=true;
     $('error').hidden=false;
     put('error',err.message);
+    return;
   }
+  mode(y?'zodiac':'star');
+  $('result').focus({preventScroll:true});
 };
-$('reset').onclick=()=>{reset();$('zodiacTab').focus({preventScroll:true})};
-window.addEventListener('pagehide',reset);
+$('reset').onclick=()=>{
+  const tab=panel==='star'?'star':'zodiac';
+  reset(tab);
+  $(tab+'Tab').focus({preventScroll:true});
+};
+window.addEventListener('pagehide',()=>reset());
 window.addEventListener('pageshow',evt=>{if(evt.persisted)reset();tick()});
 
 function openDialog(kind,title,html){
@@ -174,8 +219,11 @@ $('about').onclick=()=>{
   openDialog('about','資料來源及私隱',
    '<h3>日曆同通勝</h3><p>以香港時間（UTC+8）午夜換日，支援 1901 至 2100 年。農曆、干支、節氣、宜忌、沖煞、方位同時辰由 <a href="https://www.npmjs.com/package/lunar-javascript" rel="noreferrer" target="_blank">lunar-javascript 1.7.9</a> 喺本機推算。首頁節錄常用宜忌，完整清單見「通勝詳情」。唔同版本通勝可能有出入。</p>'+
    '<h3>牛頭角返工貼士</h3><p>香港各區用同一個時區。返工貼士係按十二值日、星期或節氣，配合牛頭角日常生活寫成，並非實時交通消息或辦公室風水測量。</p>'+
-   '<h3>個人運程點計？</h3><p>直接揀生肖，或用公曆生日按農曆正月初一換算生肖。兩種方法結果相同。按生肖同所選日子嘅地支睇六合、三合、相沖、相害等關係，再按日期同生肖配搭生活建議。內容只供娛樂，唔係完整八字分析。</p>'+
-   '<h3>私隱</h3><p>日曆唔會上傳或儲存生日同生肖，亦唔會要求定位。換算後會即時清空生日欄，只喺呢個分頁暫時保留生肖。撳「清除重選」、重新載入或離開網頁就會清除。分享圖只用香港今日嘅公開通勝資料，唔會截取畫面或讀取個人運程。分享連結只會打開日曆首頁。</p>'+
+   '<h3>生肖同出生時辰</h3><p>生肖以農曆正月初一劃分，配合所選日子嘅地支睇六合、三合、相沖等關係。填埋出生年份同時辰，就會顯示出生時柱，同日支作簡單比較。用出生地鐘面時間，晚子時由 23:00 起按翌日日干推時柱，冇校正真太陽時。</p>'+
+   '<h3>星座運程</h3><p>用公曆月日按常見太陽星座日期表換算。交界日可能因年份同出生時間有出入，你可以直接揀已知嘅星座。射手座又叫人馬座，摩羯座又叫山羊座。</p>'+
+   '<p>每日用香港時間中午十二點嘅月亮黃經推算月亮所在星座，再由你揀嘅星座開始數，配對十二個生活主題。每個星座分三段，每段十度，配搭唔同生活建議同幸運色。呢度嘅月亮位置係所選日子嘅天象。</p>'+
+   '<p>內容只供娛樂，並非完整八字或出生星盤。未有科學證據證明加入時辰會令運程預測更準。</p>'+
+   '<h3>私隱</h3><p>生日同時辰只喺本機換算，成功後即時清空輸入欄。生肖、星座同時柱只暫時留喺呢個分頁。撳「清除重選」、重新載入或離開就會清除。日曆唔會上傳個人資料或要求定位。分享圖只用香港今日嘅公開通勝資料，連結只會打開日曆首頁。</p>'+
    '<p class="hint link"><a href="lunar-LICENSE.txt" target="_blank" rel="noreferrer">曆法程式授權</a> · <a href="font-LICENSE.txt" target="_blank" rel="noreferrer">字型授權</a></p>');
 };
 
@@ -192,7 +240,7 @@ function shareDialog(){
   // Keep the Pages project folder and strip all URL parameters.
   const url=new URL('./',window.location.href).href;
   openDialog('share','分享今日通勝',
-    '<div class="safe-note">'+icon('lock')+'<p>只分享香港今日嘅通勝，唔會顯示你嘅生肖、生日或個人運程。</p></div>'+
+    '<div class="safe-note">'+icon('lock')+'<p>只分享香港今日嘅通勝，唔會顯示生肖、星座、生日、時辰或個人運程。</p></div>'+
     '<div id="poster"><p class="hint" role="status" id="wait">準備緊分享圖…</p><img id="preview" alt="今日通勝分享圖預覽" hidden></div>'+
     '<button class="primary" id="sendImage" hidden>'+icon('share')+'分享圖片</button>'+
     '<div class="share-options"><a id="download" class="outline" hidden>'+icon('picture')+'下載圖片</a><button class="outline" id="copy">'+icon('copy')+'複製連結</button></div>'+
