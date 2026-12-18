@@ -33,6 +33,7 @@ function showDay(value){
   showLunarSource();
   showHours();
   liveSky();
+  showEditions();
 }
 function momentForDay(){
   // The Moon is geocentric. Locations share one sky instant, even across midnight.
@@ -113,13 +114,14 @@ function tick(){
     if(old.hour!==next.hour)showHours();else updateClock();
     if(old.time!==next.time&&key===now.key)liveSky();
   }
+  if(old.time!==next.time||old.key!==next.key)refreshEditions();
   if(old.time!==next.time&&(hkoState.key!==hongKong().key||Date.now()-hkoState.checked>=(hkoState.status==='fallback'?900000:21600000)))syncLunar();
 }
 $('previous').onclick=()=>showDay(shiftDay(key,-1));
 $('next').onclick=()=>showDay(shiftDay(key,1));
 $('today').onclick=()=>showDay(now.key);
 setInterval(()=>{if(!document.hidden)tick()},1000);
-window.addEventListener('online',()=>{if(hkoState.status==='fallback')syncLunar()});
+window.addEventListener('online',()=>{if(hkoState.status==='fallback')syncLunar();refreshEditions(true)});
 function clearError(){
   $('birthHint').hidden=false;
   $('error').hidden=true;
@@ -160,6 +162,7 @@ function mode(next){
   $('reset').hidden=personal.zodiac===null&&personal.star===null;
   if(hasResult)renderReading();
   else $('result').replaceChildren();
+  showEditions();
 }
 function reset(next='zodiac'){
   personal={zodiac:null,star:null,pillar:null};
@@ -293,7 +296,7 @@ $('about').onclick=()=>{
    '<h3>私隱</h3><p>生日同時辰只喺本機換算，成功後即時清空輸入欄。生肖、星座同時柱只暫時留喺呢個分頁。撳「清除重選」、重新載入或離開就會清除。日曆唔會上傳生日、生肖、時辰或星座。分享圖只用香港今日嘅公開通勝資料，連結只會打開日曆首頁。</p>'+
    '<h3>實時定位同時鐘</h3><p>只會喺你撳「實時定位」後請求權限。地名按附近位置估算，邊界地區可能有誤。時鐘用裝置時間，按所在地時區顯示。轉到背景會暫停，撳「停止定位」或離開頁面會清除定位。座標唔會上傳或儲存。</p>'+
    '<p>地名參考 <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> 嘅 cities15000（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>，節錄、四捨五入及補充中文地名），另加香港社區中心點。時區參考 GeoNames 同 <a href="tz-LICENSE.txt" target="_blank" rel="noreferrer">tz-lookup</a>。</p>'+
-   '<h3>聯網資料</h3><p>網頁由 GitHub Pages 提供，開啟時、香港換日同每六小時向香港天文台核對香港今日農曆。網絡服務會收到 IP 地址，天文台查詢參數只包括香港今日日期。網頁唔會將你揀嘅日子或地點傳送出去。</p>'+
+   '<h3>聯網資料</h3><p>網頁由 GitHub Pages 提供，開啟時、香港換日同每六小時向香港天文台核對香港今日農曆。另會從 Geomancy.Net、Astrology.com.au、Astrostyle 同 Feng Shui Store 一併讀取公開預測。網絡服務會收到 IP 地址，天文台查詢參數只包括香港今日日期。網頁唔會將你揀嘅日子或地點傳送出去。</p>'+
    '<p class="hint link"><a href="lunar-LICENSE.txt" target="_blank" rel="noreferrer">曆法程式授權</a> · <a href="font-LICENSE.txt" target="_blank" rel="noreferrer">字型授權</a></p>');
 };
 
@@ -449,6 +452,7 @@ document.addEventListener('visibilitychange',()=>{
     if(resumeLocation)stopWatch();
   }else{
     tick();
+    refreshEditions();
     if(resumeLocation){resumeLocation=false;beginWatch()}
   }
 });
@@ -519,12 +523,170 @@ $('sources').onclick=()=>{
    '<h3 id="sourceDay"></h3><p id="sourceDayLunar"></p>'+
    '<h3 id="sourceSky"></h3><p id="sourceWhen"></p><dl class="more" id="skyPositions"></dl>'+
    '<p class="hint">2025 至 2032 年用 NASA JPL Horizons 星曆。月亮每六小時一筆，水星、金星同木星每日一筆，兩筆之間用插值估算。其餘日期用本機曆算月亮位置。星曆同曆表擷取日期為 '+SKY_RETRIEVED+'。</p>'+
-   '<h3>通勝同運程</h3><p>宜忌、沖煞同時辰用 lunar-javascript 1.7.9 計算。生肖同星座建議由本網站編寫，按當地日期、時辰或月亮位置配對。天文台同 NASA 只提供曆法或天文資料，唔會預測運程。</p>'+
+   '<h3>通勝同運程</h3><p>宜忌、沖煞同時辰用 lunar-javascript 1.7.9 計算。「本站解讀」由本網站編寫，按當地日期、時辰或月亮位置配對。天文台同 NASA 只提供曆法或天文資料，唔會預測運程。</p>'+
    '<h3>查閱原始資料</h3><p class="links"><a target="_blank" rel="noreferrer" href="https://www.hko.gov.hk/tc/gts/time/conversion.htm">天文台曆表</a> · <a target="_blank" rel="noreferrer" href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> · <a target="_blank" rel="noreferrer" href="https://www.npmjs.com/package/lunar-javascript">曆法程式</a></p>'+
+   '<h3>每日專欄</h3><button id="forecastSources" class="text-action">查閱四個預測來源同更新狀態 '+icon('next')+'</button>'+
    '<h3>其他民俗及星座解讀</h3><p class="links"><a target="_blank" rel="noreferrer" href="https://ecal.click108.com.tw/index.php">科技紫微網農民曆</a> · <a href="https://astro.click108.com.tw/" target="_blank" rel="noreferrer">中文每日星座</a> · <a target="_blank" rel="noreferrer" href="https://astrostyle.com/horoscopes/daily/">AstroStyle 每日星座（英文）</a></p><p class="hint">外部網站各有解讀，只供娛樂。連結唔會附帶所選星座、生日或位置。</p>');
   sourceStatus();
   $('refreshHko').onclick=syncLunar;
+  $('forecastSources').onclick=$('editionInfo').onclick;
 };
+function editionNode(tag,label,klass=''){
+  const el=document.createElement(tag);
+  el.textContent=label;
+  if(klass)el.className=klass;
+  return el;
+}
+function editionLink(label,url){
+  const a=editionNode('a',label+' ↗');
+  a.href=url;
+  a.target='_blank';
+  a.rel='noopener noreferrer';
+  return a;
+}
+function editionDates(row){
+  const short=k=>Number(k.slice(5,7))+'月'+Number(k.slice(8))+'日';
+  return short(row.from)+(row.from===row.to?'':'至'+short(row.to));
+}
+function stampWhen(ms){
+  const local=localClock(place.zone,new Date(ms));
+  return (local.key===now.key?'':local.key+' ')+local.time;
+}
+function missingEdition(kind){
+  const {records,status}=feeds[kind];
+  if(status==='pending')return '正向原站查閱…';
+  if(status==='failed')return '暫時讀唔到原站，可以稍後再試。';
+  if(kind==='zodiac'&&records[0])return '原站現時提供 '+editionDates(records[0])+' 嘅香港日期評級。';
+  if(kind==='chinese'&&records[0])return '澳洲版現時提供 '+editionDates(records[0])+' 嘅星座短摘。';
+  if(kind==='star'&&key===now.key&&records[0]&&key>records[0].to){
+    return '今日篇章未收到。原站跟紐約時間，最新一期係 '+editionDates(records[0])+'。';
+  }
+  return '今批資料冇涵蓋所選日期。';
+}
+function feedHeading(kind,record){
+  const source=FORECAST_SOURCES[kind];
+  const line=editionNode('div','','edition-head');
+  line.append(editionNode('strong',source.name),editionNode('span',record?editionDates(record):''),
+    editionLink(record?'原文':'原站',record?.url||source.home));
+  return line;
+}
+function gradeList(row){
+  const table=editionNode('dl','','daily-grades');
+  for(const [grade,label] of Object.entries(GRADES)){
+    const members=Array.from(ANIMALS).filter((_,i)=>row.values[i]===grade);
+    if(!members.length)continue;
+    const line=editionNode('div','');
+    line.append(editionNode('dt',label),editionNode('dd',members.join('、')));
+    table.append(line);
+  }
+  return table;
+}
+function previewBlock(kind,index){
+  const block=editionNode('div','','preview-block');
+  const record=editionFor(feeds[kind].records,key);
+  block.append(feedHeading(kind,record));
+  if(!record){
+    block.append(editionNode('small',missingEdition(kind)));
+    return block;
+  }
+  if(kind==='zodiac'){
+    const good=Array.from(ANIMALS).filter((_,i)=>['Best','Good'].includes(record.values[i]));
+    if(index===null){
+      block.append(editionNode('p',good.length?'較順生肖　'+good.join('、'):'揀生肖睇當日評級'));
+    }else{
+      const grade=record.values[index];
+      block.append(editionNode('p','屬'+ANIMALS[index]+' · '+GRADES[grade]+'（'+grade+'）','grade'));
+    }
+    block.append(editionNode('small','新加坡堪輿團隊 · 十二生肖整體評級'));
+  }else if(kind==='chinese'){
+    if(index===null){
+      block.append(editionNode('small','澳洲 · 揀星座睇繁中短摘'));
+    }else{
+      block.append(editionNode('p',SIGNS[index][0]+'座 · 繁中短摘','grade'));
+      block.append(editionNode('p',record.values[index]));
+    }
+  }else if(index===null){
+    block.append(editionNode('small','美國 · 揀星座睇英文節錄'));
+  }else{
+    const {quote,topics}=record.values[index];
+    const excerpt=editionNode('blockquote',quote);
+    excerpt.lang='en';
+    block.append(excerpt);
+    const label=record.from===record.to?'英文節錄':'週末合刊節錄';
+    block.append(editionNode('small',label+(topics.length?'　原文主題 · '+topics.join('、'):'')));
+  }
+  if(feeds[kind].status==='failed')block.append(editionNode('small','更新失敗，顯示早前取得嘅同日資料。'));
+  return block;
+}
+function expertPreview(kind){
+  const target=$('expert');
+  target.replaceChildren();
+  target.hidden=kind==='birth';
+  if(target.hidden)return;
+  if(kind==='star'){
+    target.append(previewBlock('chinese',personal.star),previewBlock('star',personal.star));
+    if(!editionFor(feeds.star.records,key)&&!editionFor(feeds.chinese.records,key)&&key===now.key&&!refreshActive){
+      target.append(editionLink('另讀 TVBS 今日星座','https://woman.tvbs.com.tw/constellation/dailyhoroscopes'));
+    }
+  }else{
+    target.append(previewBlock('zodiac',personal.zodiac));
+  }
+}
+function showEditions(){
+  const entry=editionFor(feeds.almanac.records,key);
+  const column=$('almanacEdition');
+  column.replaceChildren(feedHeading('almanac',entry));
+  column.append(editionNode('small',entry?'每日通勝專欄 · 宜忌同生肖圖表（英文）':missingEdition('almanac')));
+  if(entry&&feeds.almanac.status==='failed')column.append(editionNode('small','更新失敗，顯示早前取得嘅同日資料。'));
+  const zodiac=editionFor(feeds.zodiac.records,key),ratings=$('ratingsOverview');
+  ratings.hidden=!zodiac||$('result').hidden;
+  ratings.replaceChildren();
+  if(!ratings.hidden){
+    ratings.append(editionNode('h3','十二生肖日評'),gradeList(zodiac),
+      editionNode('small',editionDates(zodiac)+' · Geomancy.Net'));
+  }
+  expertPreview(panel);
+  $('localCaption').hidden=$('result').hidden;
+  $('refreshEditions').disabled=refreshActive;
+  const feed=panel==='star'?[feeds.chinese,feeds.star].find(x=>x.status==='failed')||feeds.chinese:feeds.zodiac;
+  put('editionTime',refreshActive?'查閱中…':feed.status==='failed'?'重試連線':
+    (feed.checked?stampWhen(feed.checked)+' 已查閱 · ':'')+'更新');
+  if(showing==='editions'&&modal.open)updateSourceList();
+}
+function updateSourceList(){
+  const box=$('editionList');
+  box.replaceChildren();
+  for(const [kind,source] of Object.entries(FORECAST_SOURCES)){
+    const feed=feeds[kind],row=editionFor(feed.records,key);
+    const section=document.createElement('section');
+    section.append(feedHeading(kind,row));
+    const published=row?.published?' · '+stampWhen(row.published)+' 刊登':'';
+    section.append(editionNode('p',row?'適用日期 '+editionDates(row)+published:missingEdition(kind)));
+    const label=feed.status==='pending'?'查閱中…':feed.status==='ok'?'上次查閱 '+stampWhen(feed.checked):
+      (feed.success?'上次取得 '+stampWhen(feed.success)+'，':'')+'最新查閱失敗';
+    section.append(editionNode('small',label));
+    if(kind==='zodiac'&&row)section.append(gradeList(row));
+    box.append(section);
+  }
+  $('reloadAll').disabled=refreshActive;
+}
+$('refreshEditions').onclick=()=>refreshEditions(true);
+$('editionInfo').onclick=()=>{
+  openDialog('editions','每日預測來源',
+    '<p>跟你揀嘅公曆日期配對各家預測。查閱同刊登時間以頁頂時區顯示。</p>'+
+    '<div id="editionList"></div><button class="text-action" id="reloadAll">'+icon('reset')+'重新查閱全部來源</button>'+
+    '<h3>生肖 · Geomancy.Net</h3><p>由新加坡堪輿網站提供十二生肖整體評級，按香港同新加坡日期換日。網站由 <a target="_blank" rel="noreferrer" href="https://www.geomancy.net/content/more/about-master-cecil-lee">Cecil Lee</a> 同 <a target="_blank" rel="noreferrer" href="https://www.geomancy.net/content/more/about-master-robert-lee">Robert Lee</a> 合作發展。評級嘅中文係本站翻譯，唔涉及個人八字。</p>'+
+    '<h3>星座 · Astrology.com.au</h3><p>由澳洲占星師 <a href="https://astrology.com.au/about-dadhichi" target="_blank" rel="noreferrer">Dadhichi Toth</a> 創辦，網站提供繁體中文版。所有人都由同一個白羊座頁面讀取十二星座短摘，撳原文會打開全部星座。只顯示日期吻合嘅短摘。</p>'+
+    '<h3>星座 · The AstroTwins</h3><p><a href="https://astrostyle.com/astrotwins/" target="_blank" rel="noreferrer">Ophira 同 Tali Edut</a> 喺 Astrostyle 發表嘅每日專欄。原站按紐約時間刊登，香港朝早可能未有今日篇章，週末有時合刊。英文節錄來自所選星座段落，中文主題由本站按原文關鍵詞配對。</p>'+
+    '<h3>通勝 · Daniel Hanna</h3><p>按 Feng Shui Store 專欄標題嘅適用日期配對英文通勝，撳「原文」睇圖表。各家計法可能有出入。本站嘅時辰同宜忌繼續用本機曆法推算。</p>'+
+    '<h3>另讀香港月運</h3><p><a href="https://www.masterso.com/life/life12.php" target="_blank" rel="noreferrer">蘇民峰 · 每月生肖運程 ↗</a> 每月更新，按原站列出嘅起訖日期閱讀。</p>'+
+    '<h3>更新同私隱</h3><p>開頁同香港換日時查閱，頁面開住時約每半小時再查。網站只會一併下載公開資料，喺本機配對。原站會收到 IP 地址，查詢唔附生肖、星座、生日、位置或所選日期。資料只留喺目前分頁。</p>'+
+    '<p class="hint">「本站解讀」由本站編寫。所有運程只供娛樂參考。</p>');
+  updateSourceList();
+  $('reloadAll').onclick=()=>refreshEditions(true);
+};
+
 reset();
 setPlace({...DEFAULT_PLACE});
 syncLunar();
+refreshEditions();

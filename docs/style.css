@@ -439,3 +439,42 @@ body.sharing .heading{margin-bottom:12px}
 #skyPositions{margin:8px 0 10px}
 #skyPositions div{margin-top:3px}
 .star-reading p{word-break:keep-all;text-wrap:balance}
+
+/* Publisher editions and local readings */
+.expert,.column{line-height:1.55;font-size:.925rem}
+.expert{margin-top:14px;padding:13px 15px;background:#fcf4e4;border-radius:12px;border-left:3px solid #bf8044}
+#chooser[hidden]+.expert{margin-top:0}
+.column{padding:16px 2px 0;margin-top:17px;border-top:1px dashed var(--line)}
+.edition-head,.edition-tools,.localCaption{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.edition-head strong{font-weight:650;color:var(--ink)}
+.expert strong{color:#88411d}
+.edition-head span,.expert small,.column small,#editionList small{font-size:.84rem;color:#53645f}
+.edition-head a{font-size:.86rem;font-weight:550;margin-left:auto;white-space:nowrap;padding:3px 0}
+.expert small,.column small,#editionList small{display:block;margin-top:4px}
+.expert p{margin:4px 0;color:#453724;text-wrap:pretty}
+.expert .grade{font-weight:650;font-size:1.01rem}
+.expert blockquote{margin:5px 0 8px;color:#473b2b;font:1rem/1.48 Georgia,serif;overflow-wrap:anywhere}
+.edition-tools{justify-content:space-between;align-items:center;margin-top:9px}
+.edition-tools .text-action{font-size:.86rem}
+.edition-tools+.privacy{margin-top:4px;padding-top:12px}
+.localCaption{gap:10px;align-items:center;margin:15px 0 10px;color:var(--muted);font-size:.84rem;letter-spacing:.07em}
+.localCaption:after{content:"";height:1px;background:var(--line);flex:1}
+#editionList section{padding:12px 0;border-bottom:1px solid var(--line)}
+#editionList p{font-size:.9rem}
+#reloadAll{margin-top:5px}
+@media(max-width:490px),(min-width:761px) and (max-width:980px){
+  .expert{padding:11px 12px}
+  .edition-head{gap:2px 7px}
+  .edition-head span{font-size:.795rem}
+  .edition-head strong{font-size:.91rem}
+  .column{padding-top:11px;margin-top:13px}
+}
+.preview-block+.preview-block{padding-top:10px;margin-top:10px;border-top:1px dashed #d8ccb5}
+#ratingsOverview{margin-top:16px;padding:18px 20px;background:#f3f6f1;border-radius:12px}
+#ratingsOverview h3{font-size:1.08rem}
+#ratingsOverview small{font-size:.85rem;color:#53645f}
+.daily-grades{display:grid;gap:7px;margin:10px 0}
+.daily-grades div{display:grid;grid-template-columns:5.5em 1fr;align-items:baseline}
+.daily-grades dt{font-size:.9rem;color:var(--green);font-weight:600}
+.daily-grades dd{font-size:1rem;font-weight:400}
+@media(max-width:760px){#ratingsOverview{display:none}}

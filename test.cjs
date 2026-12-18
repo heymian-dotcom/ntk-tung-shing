@@ -163,3 +163,51 @@ for(const [i,value] of [258.5058268,220.7268633,146.9772264].entries()){
 assert.equal(live.planetsAt(Date.UTC(1902,0)).length,0);
 assert.equal(live.horoscope(0,day,sample).planets.length,3);
 console.log('PASS Mercury, Venus and Jupiter against separate Horizons samples');
+
+// Synthetic public editions keep regression tests independent of outside services.
+vm.runInContext(fs.readFileSync('docs/forecasts.js','utf8'),live);
+const zodiacNames=vm.runInContext('ZODIAC_NAMES',live);
+const sunNames=vm.runInContext('SIGN_NAMES',live);
+const ratings='Daily Horoscope &amp; Ba Zi Feng Shui Forecast '+
+  zodiacNames.map((name,i)=>'<div>'+name+'<br><strong>'+['Good','Average','Bad'][i%3]+'</strong></div>').join(' ')+
+  '<h2>18 Dec 2026 (Lunar: 2026, 11 month, 10 day) - Information</h2>';
+const grades=live.parseGeomancy(ratings);
+assert.equal(grades.length,1);
+assert.equal(grades[0].values.length,12);
+assert.equal(grades[0].values[1],'Average');
+assert.equal(live.editionFor(grades,'2026-12-19'),null);
+assert.equal(live.parseGeomancy(ratings.replace('Rat','')).length,0);
+assert.equal(live.parseGeomancy(ratings.replace('18 Dec','31 Feb')).length,0);
+const chinese='<title>每日運勢：2026年12月18日</title><p class="astro-daily-date">18 December 2026</p>'+
+  sunNames.map((name,i)=>'<div id="day_'+name.toLowerCase()+'"><h3>'+name+'</h3><p>測試資料第'+i+'行。<img src="unused"></p></div>').reverse().join('');
+assert.equal(live.parseChineseStars(chinese)[0].values[11],'測試資料第11行。');
+assert.equal(live.parseChineseStars(chinese.replace('18 December','17 December')).length,0);
+assert.equal(live.parseChineseStars(chinese.replace('day_virgo','not_a_sign')).length,0);
+const article={
+ date:'2026-12-12T00:01:00',date_gmt:'2026-12-12T05:01:00',author:1319,
+ title:{rendered:'Daily Horoscopes for Saturday December 12 &#8211; Sunday December 13, 2026'},
+ link:'https://astrostyle.com/daily-horoscope/example/',
+ content:{rendered:sunNames.map((name,i)=>'<h3 class="sign-bg-heading">'+name+' (sample)</h3><p><div>Sample '+i+' for your career. Try sharing your ideas with friends.</div></p>').join('')}
+};
+const articles=live.parseAstro(JSON.stringify([article]));
+assert.equal(live.editionFor(articles,'2026-12-12').values.length,12);
+assert.equal(live.editionFor(articles,'2026-12-13').from,'2026-12-12');
+assert.match(articles[0].values[9].quote,/Sample 9/);
+assert.equal(articles[0].values[9].topics[0],'工作');
+assert.equal(live.editionFor(articles,'2026-12-14'),null);
+for(const change of [{author:2},{link:'https://example.com/'},{date:'2026-12-13T00:00:00'},{content:{rendered:'Incomplete'}}]){
+ assert.equal(live.parseAstro(JSON.stringify([{...article,...change}])).length,0);
+}
+const column={
+ author:3,date:'2026-12-17T16:00:00',date_gmt:'2026-12-17T16:00:00',
+ link:'https://www.fengshuiweb.co.uk/tong-shu-almanac-for-example',
+ title:{rendered:'Tong Shu Almanac for Saturday 19th &#8211; Monday 21st December 2026'}
+};
+const publications=live.parseTongShu(JSON.stringify([column]));
+assert.equal(live.editionFor(publications,'2026-12-17'),null);
+for(const n of [19,20,21])assert.equal(live.editionFor(publications,'2026-12-'+n).from,'2026-12-19');
+const crossing={...column,title:{rendered:'Tong Shu Almanac for Thursday 31st December – Saturday 2nd January 2027'}};
+assert.equal(live.parseTongShu(JSON.stringify([crossing]))[0].from,'2026-12-31');
+assert.equal(live.parseTongShu(JSON.stringify([{...column,author:99}])).length,0);
+assert.equal(live.plainText('a<script>other</script> <img src="unused">b &amp; c'),'a b & c');
+console.log('PASS daily and weekend editions, source dates, sign matching and invalid feed rejection');
