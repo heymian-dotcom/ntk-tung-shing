@@ -34,37 +34,33 @@ h1{font-size:1.65rem;letter-spacing:.065em;gap:.7rem}
 .round{width:40px}
 #share{height:39px;font-size:.9rem}
 .banner{
-  --paper:#fff1d6;
   position:relative;isolation:isolate;display:flex;align-items:center;
-  min-height:clamp(270px,24.8vw,310px);background:var(--paper);margin:26px 0 22px;
-  border-radius:20px;overflow:hidden;
-  box-shadow:0 2px 4px #45341408;
+  min-height:clamp(260px,24vw,308px);background:#153e3d;color:#fffae9;
+  margin:24px 0 0;border-radius:20px;overflow:hidden;
 }
-.banner:before,.banner:after{position:absolute;content:"";inset:0;pointer-events:none;border-radius:inherit}
-.banner:before{background:url("paper.svg");mix-blend-mode:multiply;z-index:-2}
-.banner:after{box-shadow:inset 0 0 0 1px #9358122c}
-.city{position:absolute;right:0;bottom:0;width:81%;height:100%;object-fit:cover;object-position:57% 50%;mask-image:linear-gradient(to right,transparent 2%,#0001 12%,#000 34%);z-index:-1}
+#moonDial{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#phaseLabel{position:absolute;transform:translateX(-50%);font:600 1.12rem/1.2 var(--serif);letter-spacing:.23em;color:#f4d599;white-space:nowrap;text-indent:.23em}
 .date-copy{padding:27px 4.3%;max-width:100%}
-.year{font-size:1.38rem;letter-spacing:.068em;gap:15px;min-height:1.86rem}
-.flourish{height:1px;width:68px;background:#a9783f9c;position:relative}
-.flourish:after{content:"";position:absolute;right:0;bottom:-3px;width:7px;height:7px;transform:rotate(45deg);background:#aa7844}
-#term{font-size:1rem;color:#ac3c21}
+.year{color:#f3d79e;font-size:1.38rem;letter-spacing:.068em;gap:15px;min-height:1.86rem}
+.flourish{height:1px;width:68px;background:#e3c282aa;position:relative}
+.flourish:after{content:"";position:absolute;right:0;bottom:-3px;width:7px;height:7px;transform:rotate(45deg);background:#efd18f}
+#term{font-size:1rem;color:#f7dba6}
 .date{margin:.38rem 0 .6rem;align-items:baseline;gap:0;height:auto;font-size:clamp(2.1rem,3.4vw,2.95rem);line-height:1.12}
 .date span{font-size:clamp(4rem,6.2vw,5.35rem);letter-spacing:-.045em;margin-right:.09em;font-variant-numeric:lining-nums}
 #day{margin-left:.15em}
 .date b{
   align-self:center;display:flex;align-items:center;justify-content:center;
-  color:var(--accent);border:2px solid;border-radius:6px;
+  background:#bf482c;color:#fff6d9;border:1px solid #e49365;border-radius:5px;
   font-size:1.09rem;line-height:1;writing-mode:vertical-rl;letter-spacing:.09em;
   margin:.55em 0 0 1.1em;padding:5px 4px 4px;white-space:nowrap;
 }
-.lunar{font-size:1.08rem;color:#394a3e;letter-spacing:.05em;margin-top:.8rem}
-.lunar strong{color:var(--ink);font-weight:600}
+.lunar{font-size:1.08rem;color:#cee1d8;letter-spacing:.05em;margin-top:.8rem}
+.lunar strong{color:#fffaed;font-weight:600}
 #ganzhi{display:flex;align-items:center;word-spacing:.15em;font-size:1rem}
 #ganzhi:before{content:"";height:1em;margin:0 .9em;border-left:1px solid #9a906f}
 .date-controls{gap:10px;margin-top:1.55rem}
-.date-controls button:not(#today){border-color:#b8b299;background:#fffcf299}
-#today{padding:5px 8px;color:var(--green);text-decoration:underline;text-underline-offset:4px}
+.date-controls button:not(#today){border-color:#f4e9c559;background:#dbeee709;color:#f3f5e9}
+#today{padding:5px 8px;color:#ffeaaf;text-decoration:underline;text-underline-offset:4px}
 .panels{display:grid;grid-template-columns:1.29fr 1fr;gap:22px}
 .card{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:24px 28px;box-shadow:0 3px 10px #243d2e04,0 1px 2px #243d2e04;min-width:0}
 .heading{gap:8px;min-height:34px}
@@ -152,7 +148,9 @@ dialog .heading{margin-bottom:18px}
 .dates button[aria-pressed=true]{color:white;background:var(--green)}
 @media(hover:hover){
   button.outline:hover,button.round:hover,.date-controls button:not(#today):hover{background:#fff;border-color:#658278}
-  .text-action:hover,#today:hover{color:var(--accent)}
+  .text-action:hover{color:var(--accent)}
+ #today:hover{color:#fff}
+ .date-controls button:not(#today):hover{background:#ffffff26}
   .modes button[aria-pressed=false]:hover,.dates button[aria-pressed=false]:hover{background:#e2ebe2}
   .zodiac button:hover{background:var(--tea);color:#b34026}
   .zodiac button:hover svg{transform:translateY(-2px)}
@@ -162,7 +160,6 @@ dialog .heading{margin-bottom:18px}
  .wrap{width:93%}
  .card{padding:21px}
  .panels{gap:16px;grid-template-columns:1.24fr 1fr}
- .city{width:79%;mask-image:linear-gradient(to right,transparent 5%,#0002 19%,#000 42%)}
  .directions div{gap:7px}
  .row div{gap:4px .87em;font-size:1.04rem}
  .row{gap:13px}
@@ -178,7 +175,6 @@ dialog .heading{margin-bottom:18px}
  .date-copy{padding-left:3%}
  .lunar{font-size:1rem}
  #ganzhi{font-size:.94rem;word-spacing:0}
- .city{object-position:50% 50%;mask-image:linear-gradient(to right,transparent 11%,#0001 23%,#000 49%)}
  .directions div{flex-direction:column;gap:2px}
  .directions{padding:12px 10px 16px}
  .work img{width:50px}
@@ -198,7 +194,7 @@ dialog .heading{margin-bottom:18px}
  .panels{grid-template-columns:1fr;gap:16px}
  .card{padding:21px}
  .almanac,.fortune{min-height:0}
- .banner{margin:18px 0 16px;min-height:248px}
+ .banner{margin:18px 0 0;min-height:235px}
  .year{font-size:1.15rem}
  .date{font-size:1.9rem}
  .date span{font-size:3.45rem}
@@ -208,7 +204,6 @@ dialog .heading{margin-bottom:18px}
  #ganzhi:before{display:none}
  .date-controls{margin-top:16px;gap:8px}
  .date-copy{padding:18px 0 18px 4%}
- .city{width:80%;object-position:51% bottom;mask-image:linear-gradient(to right,transparent 10%,#0002 25%,#000 49%)}
  .hours{margin-top:16px}
  .directions{padding:18px 0}
  .directions div{flex-direction:row;gap:8px}
@@ -229,16 +224,15 @@ dialog .heading{margin-bottom:18px}
  .place{display:none}
  #share{height:36px;padding:0 13px}
  #share span{display:none}
- .banner{margin:16px 0;min-height:0;align-items:start;border-radius:16px;padding-bottom:clamp(95px,26.5vw,148px)}
- .city{right:0;width:111%;height:auto;object-fit:contain;mask-image:linear-gradient(to bottom,transparent,#000 28%);mask-composite:intersect}
- .date-copy{padding:19px 18px 8px;width:100%}
- .date{margin:2px 0 0;font-size:2rem}
- .date span{font-size:clamp(3rem,14vw,4rem)}
- .date b{font-size:.84rem;margin-top:.4em;padding:4px 3px}
+ .banner{margin:14px 0 0;min-height:0;align-items:center;border-radius:16px}
+ .date-copy{padding:20px 18px;width:100%}
+ .date{margin:5px 0 0;font-size:clamp(1.3rem,6.1vw,2rem)}
+ .date span{font-size:clamp(2.25rem,11.1vw,3.45rem)}
+ .date b{font-size:.77rem;margin:0 0 0 .5em;padding:4px 3px}
  .year{min-height:24px;font-size:1.1rem;gap:10px}
  .flourish{width:40px}
- .lunar{flex-direction:row;align-items:center;letter-spacing:0;flex-wrap:wrap;gap:0;font-size:.95rem}
- #ganzhi:before{display:block;margin:0 .55em}
+ .lunar{letter-spacing:.04em;font-size:.94rem}
+ #phaseLabel{font-size:.81rem;letter-spacing:.12em}
  .date-controls{margin-top:12px;gap:7px}
  .date-controls button:not(#today){height:36px;font-size:.875rem}
  .date-controls .round{width:36px}
@@ -478,3 +472,83 @@ body.sharing .heading{margin-bottom:12px}
 .daily-grades dt{font-size:.9rem;color:var(--green);font-weight:600}
 .daily-grades dd{font-size:1rem;font-weight:400}
 @media(max-width:760px){#ratingsOverview{display:none}}
+
+/* Shortcuts to current columns */
+.masters{display:flex;align-items:stretch;border:1px solid #dedfd5;background:var(--card);border-radius:14px;margin:14px 0 20px;overflow:hidden}
+.masters button,.master-so{flex:1;position:relative;color:var(--ink);padding:15px 18px;display:flex;align-items:center;justify-content:center;gap:12px;line-height:1.4;font-size:1.05rem}
+.master-so{flex:.85;background:#fcf3e3;text-decoration:none;color:#883918}
+.masters button+button:before{content:"";width:1px;position:absolute;left:0;inset-block:20%;background:var(--line)}
+.master-so b,.masters button span{font-size:1.13rem;letter-spacing:.04em;font-family:var(--serif);font-weight:700}
+.master-so span,.masters small{font-size:.88rem;letter-spacing:.01em}
+.masters small{color:#51695f;font-weight:400}
+.masters em{font-style:normal}
+@media(max-width:1170px){.masters em{display:none}}
+.masters i[data-icon]{color:var(--green);width:1rem;height:1rem}
+.masters button:focus-visible,.master-so:focus-visible{outline-offset:-4px}
+@media(hover:hover){.masters button:hover{background:#eff5ee}.master-so:hover{background:#f7e9cf}}
+@media(max-width:1030px){
+ .masters button,.master-so{padding:12px 10px;gap:7px}
+ .masters button{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;gap:0 4px}
+ .masters small{grid-row:2;grid-column:1 / span 2;font-size:.8rem}
+ .masters button span{justify-self:end}
+ .master-so{flex-direction:column;gap:0}
+ .masters button span,.master-so b{font-size:1.02rem}
+ .master-so{flex:1.15}
+}
+@media(max-width:630px){
+ .date-copy{padding:18px 5%}
+ .banner{min-height:0}
+ #phaseLabel{font-size:.86rem}
+ .masters{margin:10px 0 14px;border-radius:12px}
+ .masters button,.master-so{padding:10px 2px;gap:3px;flex:1}
+ .master-so{flex-direction:column;gap:0}
+ .master-so b,.masters button span{font-size:.95rem;letter-spacing:.025em}
+ .master-so span,.masters small{font-size:.75rem}
+ .masters button{gap:0 2px}
+ .masters i[data-icon]{width:.85rem;height:.85rem}
+}
+@media(max-width:355px){
+ .date-copy{padding:16px 12px}
+ #phaseLabel{font-size:.75rem}
+ .master-so b,.masters button span{font-size:.875rem}
+ .masters button{gap:0 1px}
+ .masters small{font-size:.71rem}
+}
+
+/* Compare period-specific columns without collecting a birthday. */
+#moreColumns{margin-top:8px;min-height:40px;text-align:left}
+dialog:has(#columnSign){width:min(540px,94%);padding-top:0}
+dialog:has(#columnSign)>.heading{position:sticky;top:0;z-index:3;background:var(--card);padding:18px 0 10px;margin-bottom:0}
+.column-picker{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#eff4ec;padding:12px 14px;border-radius:12px}
+.column-picker strong,.column-picker small{display:block}
+.column-picker strong{color:var(--ink);font-weight:600;font-size:.97rem;font-variant-numeric:tabular-nums}
+.column-picker .select{width:44%;min-width:106px}
+#columnSign{border-color:#80af9f;color:#145949;font-weight:600}
+.column-hint,#columnList small,.column-tools small,.column-picker small{display:block;color:#586b61;font-size:.85rem}
+.column-hint{margin:9px 0 4px}
+.column-panel{padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.column-head,.column-tools{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
+#content .column-head h3{margin:0;line-height:1.4}
+.column-head span{color:#89430d;background:#fcf0d9;border-radius:4px;font-size:.76rem;padding:2px 6px}
+.column-head a{margin-left:auto;white-space:nowrap;padding:5px 0;font-size:.9rem}
+.column-panel p{margin:5px 0 0;text-wrap:pretty}
+.column-panel>a{display:inline-block;margin-top:7px;font-size:.9rem}
+.column-tools{justify-content:space-between;margin-top:6px}
+.column-tools .text-action{font-size:.87rem;min-height:36px}
+.column-empty{font-size:.93rem}
+#content .column-quote{color:var(--ink);font-size:1rem;line-height:1.48;margin-bottom:5px;overflow-wrap:anywhere}
+#columnLinks a{display:flex;align-items:center;min-height:42px;border-bottom:1px solid var(--line)}
+#columnLinks{margin-bottom:16px}
+@media(max-width:370px){
+ .column-picker{padding:9px}
+ .column-picker strong{font-size:.86rem}
+ #content .column-head h3{font-size:1rem}
+ .column-head{gap:2px 5px}
+ .column-tools small{font-size:.78rem}
+}
+
+#columnList .column-byline{display:flex;flex-wrap:wrap;gap:0 .48em;font-size:.82rem}
+.column-byline span+span:before{content:"·";margin-right:.48em}
+.yearly-links{margin-top:6px;font-size:.9rem}
+.yearly-links summary{cursor:pointer;color:var(--green);padding:4px 0}
+.yearly-links a{display:inline-flex;width:50%;padding:8px 0}

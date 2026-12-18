@@ -81,11 +81,11 @@ function parseChineseStars(raw){
   if(!values.every(Boolean))return [];
   return [{from:date,to:date,url:FORECAST_SOURCES.chinese.home,values}];
 }
-function remoteRows(raw){
+function remoteRows(raw,limit=12){
   const rows=JSON.parse(raw);
   return Array.isArray(rows)?rows.filter(r=>r&&typeof r.title?.rendered==='string'&&
     typeof r.link==='string'&&/^\d{4}-\d{2}-\d{2}T\d\d:\d\d:\d\d$/.test(r.date||'')&&
-    Number.isFinite(Date.parse(r.date_gmt+'Z'))).slice(0,12):[];
+    Number.isFinite(Date.parse(r.date_gmt+'Z'))).slice(0,limit):[];
 }
 // Keep a brief excerpt and topic labels. The full article stays at the publisher.
 function shortForecast(value){
@@ -166,8 +166,8 @@ function newFeed(){
 }
 const feeds=Object.fromEntries(Object.keys(FORECAST_SOURCES).map(kind=>[kind,newFeed()]));
 let refreshStarted=0,refreshDay='',refreshNewYork='',refreshActive=false;
-async function loadEdition(kind){
-  const feed=feeds[kind],source=FORECAST_SOURCES[kind];
+async function loadEdition(kind,sources=FORECAST_SOURCES,states=feeds){
+  const feed=states[kind],source=sources[kind];
   const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),12000);
   try{
     const response=await fetch(source.url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',

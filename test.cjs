@@ -211,3 +211,60 @@ assert.equal(live.parseTongShu(JSON.stringify([crossing]))[0].from,'2026-12-31')
 assert.equal(live.parseTongShu(JSON.stringify([{...column,author:99}])).length,0);
 assert.equal(live.plainText('a<script>other</script> <img src="unused">b &amp; c'),'a b & c');
 console.log('PASS daily and weekend editions, source dates, sign matching and invalid feed rejection');
+
+vm.runInContext(fs.readFileSync('docs/moon.js','utf8'),live);
+for(const [instant,label,percent] of [
+  ['2024-04-08T18:21:00Z','新月',0],['2026-03-03T11:33:00Z','滿月',100],
+  ['2026-12-18T09:49:00Z','盈凸月',null]
+]){
+  const phase=live.phaseAt(Date.parse(instant));
+  assert.equal(phase.label,label);
+  if(percent!==null)assert.equal(phase.percent,percent);
+  assert.ok(phase.radians>=0&&phase.radians<Math.PI*2);
+}
+console.log('PASS approximate lunar phases with local and JPL positions');
+
+vm.runInContext(fs.readFileSync('docs/columns.js','utf8'),live);
+const columns=vm.runInContext('localColumns',live);
+for(const c of Object.values(columns)){
+  assert.equal(live.columnNote(c,live.shiftDay(c.from,-1),0),null);
+  assert.equal(live.columnNote(c,live.shiftDay(c.to,1),0),null);
+  assert.equal(live.columnNote(c,c.from,null),c.intro);
+  for(let i=0;i<12;i++)assert.ok(live.columnNote(c,c.to,i));
+}
+assert.match(live.columnNote(columns.yang,'2026-12-18',1),/工作 5\/5/);
+assert.ok(live.columnNote(columns.so,'2027-01-05',11));
+assert.equal(live.columnNote(columns.so,'2027-01-06',11),null);
+const pubDate={date:'2024-01-30T19:00:00',date_gmt:'2024-01-30T11:00:00'};
+const animals='RAT OX TIGER RABBIT DRAGON SNAKE HORSE SHEEP MONKEY ROOSTER DOG BOAR'.split(' ');
+const feng={...pubDate,author:1,title:{rendered:'Feng Shui Astrology for February 2024'},
+  link:'https://www.wofs.com/feng-shui-astrology-for-february-2024/',
+  content:{rendered:animals.map((a,i)=>'<h4><img src="ignore"><strong>'+a+' &#8211; </strong> Topic '+i+'<br>1948, 1960</h4>').reverse().join('')}};
+const fengRows=live.parseWofs(JSON.stringify([feng]));
+assert.equal(live.editionFor(fengRows,'2024-01-31'),null);
+assert.equal(live.editionFor(fengRows,'2024-02-29').values[7].quote,'Topic 7');
+assert.equal(live.editionFor(fengRows,'2024-03-01'),null);
+for(const change of [{author:3},{link:'https://example.com/'},{content:{rendered:feng.content.rendered.replace('BOAR','')}}]){
+  assert.equal(live.parseWofs(JSON.stringify([{...feng,...change}])).length,0);
+}
+for(const source of ['sally','susan']){
+  const susan=source==='susan';
+  const records=sunNames.map((name,i)=>{
+    const title=name+' Horoscope '+(susan?'for ':'')+'February 2024';
+    const host=susan?'https://www.astrologyzone.com/forecasts/':'https://sallykirkman.com/';
+    return {...pubDate,author:susan?undefined:2,title:{rendered:title},
+      link:host+title.toLowerCase().replaceAll(' ','-')+'/',
+      excerpt:{rendered:'<p>'+(susan?'':title+' ')+'Example '+i+' for your career and work with friends. <script>ignore()</script> <a>Read more</a></p>'}};
+  }).reverse();
+  const read=rows=>live.parseMonthlyStars(JSON.stringify(rows),source);
+  const months=read([feng,...records]);
+  assert.equal(months.length,1);
+  assert.equal(live.editionFor(months,'2024-02-01').values[1].quote,'Example 1 for your career and work with friends.');
+  assert.equal(live.editionFor(months,'2024-02-29').values[1].topics[0],'工作');
+  assert.equal(live.editionFor(months,'2024-03-01'),null);
+  assert.equal(read(records.slice(0,11)).length,0);
+  for(const change of [{link:'https://example.com/'},{excerpt:{}},{title:{rendered:'Unknown Horoscope February 2024'}}]){
+    assert.equal(read([{...records[0],...change},...records.slice(1)]).length,0);
+  }
+}
+console.log('PASS dated Chinese notes, automatic monthly feeds, leap day, links, authors and incomplete editions');

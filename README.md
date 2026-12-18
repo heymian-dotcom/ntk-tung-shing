@@ -19,15 +19,31 @@
 | [The AstroTwins](https://astrostyle.com/horoscopes/daily/) | [Ophira 同 Tali Edut](https://astrostyle.com/astrotwins/) 嘅 Astrostyle 英文每日專欄。顯示原文節錄，另由本站按原文關鍵詞標出中文主題。原站按紐約時間刊登，週末可能合刊。 |
 | [Daniel Hanna](https://www.fengshuiweb.co.uk/blog/tongshudailyalmanac/) | 按文章標題涵蓋嘅日期配對 Feng Shui Store 通勝專欄，撳原文睇英文圖表。 |
 
-另有[蘇民峰每月生肖運程](https://www.masterso.com/life/life12.php)連結。以上專欄內容由各原站提供。只供娛樂，未有科學證據證明可以預測運程。
+以上專欄內容由各原站提供。運程只供娛樂，未有科學證據證明可以預測運程。
 
 瀏覽器喺開頁、香港換日、紐約凌晨新一期刊登時段同頁面開住時約每半小時查閱公開來源。資料未齊時會重試。只顯示涵蓋所選日期嘅預測，原站時區、更新時間、網絡連線或版面改動都可能影響供應。查閱失敗時，分頁會標明狀態，有同日資料就保留，有需要亦可撳原站連結。支援嘅公曆日期範圍同外部專欄存檔範圍各有不同。
+
+## 首頁名家運程
+
+撳日期下面嘅「蘇民峰」直達[官網每月生肖運程](https://www.masterso.com/life/life12.php)。撳「生肖風水」或「星座名家」，揀生肖或者星座對照幾家講法，唔使填生日。已經喺每日運程揀過嘅話，可以由結果頁打開，其他選擇只保留到關閉視窗。
+
+| 類別 | 內容同出處 | 更新方式 |
+| --- | --- | --- |
+| 生肖月運 | [蘇民峰](https://www.masterso.com/life/life12.php)同[每月風水貼士](https://www.masterso.com/fungshai/fungshai2.php) | 本站整理今期生肖重點，依官網起訖日期，官網另有完整內容。 |
+| 生肖週運及年運 | TVBS《女人我最大》[雨揚老師](https://woman.tvbs.com.tw/constellation/68934)、[《新假期》麥玲玲](https://www.weekendhk.com/tag/麥玲玲/) | 雨揚老師每週三項評分，麥玲玲 2027 羊年預測撮要同四篇原文連結。 |
+| 風水 | [李居明多媒體平台](https://www.likuiming.com/FM/view/wdGDgH2KqH) | 2026 丙午年風水展影片，粵語及國語。 |
+| 中文星座 | TVBS《女人我最大》[唐綺陽](https://woman.tvbs.com.tw/master/jesse/page/1) 同[小孟老師](https://woman.tvbs.com.tw/constellation/68794) | 本站整理每週星座同每月職場重點。 |
+| 英文月運 | [WOFS 編輯部](https://www.wofs.com/category/astrology/)、[Susan Miller](https://www.astrologyzone.com/horoscopes/)、[Sally Kirkman](https://sallykirkman.com/monthly-horoscopes/) | 打開名家運程時直接向三家查閱。按標題月份配對，齊十二項先顯示生肖標題或星座節錄。中文主題由原文關鍵詞配對。 |
+| 其他英文日運 | [Jessica Adams](https://www.jessicaadams.com/horoscopes/daily-horoscopes/)、[Georgia Nicols](https://www.georgianicols.com/daily/)、[Oscar Cainer](https://www.cainer.com/daily-horoscope/) | 直接打開原站每日專欄，以原站日期為準。 |
+
+中文名家撮要同評分由本站按指定期數整理，唔會自動續期。過咗適用日期只保留專欄入口。年運另標明年份。英文月運視窗開住時約每半小時再查，亦可以撳「更新網上月運」。連線失敗會顯示提示。
 
 ## 曆法同天文資料
 
 - [香港天文台開放數據](https://data.weather.gov.hk/weatherAPI/doc/HKO_Open_Data_API_Documentation_tc.pdf)提供香港今日農曆。開頁、香港換日同約每六小時核對一次。撳首頁「來源」可睇狀態同手動核對。連線失敗時改用網頁內置資料。
 - 2025 至 2032 年嘅農曆月份同節氣日期取自[香港天文台公曆與農曆對照表](https://www.hko.gov.hk/tc/gts/time/conversion.htm)。網頁支援 1901 至 2100 年，其餘年份用本機曆算。
 - [NASA JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 提供 2025 至 2032 年星曆。用地球中心觀測嘅視黃經（項目 31），月亮每六小時一筆，水星、金星同木星每日一筆。今日按當前時間每分鐘喺本機用相鄰四點插值推算，唔使每分鐘連線。其他年份只推算月亮。
+- 首頁月相按日月地心黃經差估算，圖示北方朝上。分享圖固定用香港今日正午嘅月相。
 - 干支、通勝宜忌、沖煞、吉方同時辰由 [lunar-javascript 1.7.9](docs/lunar-LICENSE.txt) 推算。各版本通勝可能有出入。
 - 地名參考 [GeoNames cities15000](https://download.geonames.org/export/dump/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），節錄欄位、四捨五入座標、補充中文名同港澳社區中心點。時區用 GeoNames 同 [@photostructure/tz-lookup 11.8.0](https://www.npmjs.com/package/@photostructure/tz-lookup)（[CC0](docs/tz-LICENSE.txt)）。標題用 [Noto Serif CJK HK](docs/font-LICENSE.txt) 字型子集。
 
@@ -41,15 +57,15 @@
 
 ## 私隱同分享
 
-生日同時辰只喺裝置內換算，成功後清空輸入欄。結果留喺目前分頁，撳「清除重選」就可以清除。網頁只喺本機配對地名，唔會儲存或上傳位置、生日、生肖、星座、時辰或運程。瀏覽器同作業系統會按自身設定提供定位。GitHub Pages、天文台同四個預測來源會收到一般網絡連線資料，包括 IP 地址。天文台查詢只附香港今日公曆日期。
+生日同時辰只喺裝置內換算，成功後清空輸入欄。結果留喺目前分頁，撳「清除重選」就可以清除。網頁只喺本機配對地名，唔會儲存或上傳位置、生日、生肖、星座、時辰或運程。瀏覽器同作業系統會按自身設定提供定位。GitHub Pages、天文台、四個每日預測來源同三個按需查閱嘅月運來源會收到一般網絡連線資料，包括 IP 地址。天文台查詢只附香港今日公曆日期。
 
-四個專欄查詢使用固定公開網址，唔附帶所選日期、個人資料、Cookie 或來源頁網址。澳洲網站固定由第一個星座頁面嘅十二星座欄目讀取全部短摘，所以任何人連線時都會見到同一個 /aries 路徑。揀星座唔會改變查詢或原文連結。開啟外部原站後，適用該網站嘅私隱政策。
+所有自動專欄查詢使用固定公開網址，唔附帶所選日期、個人資料、Cookie 或來源頁網址。澳洲網站固定由第一個星座頁面嘅十二星座欄目讀取全部短摘，所以任何人連線時都會見到同一個 /aries 路徑。揀星座唔會改變查詢或原文連結。開啟外部原站後，適用該網站嘅私隱政策。
 
 「分享今日通勝」會獨立繪製香港當日公開資料，圖片同連結都唔包含個人選擇或位置。連結永遠指向首頁。
 
 ## 開發
 
-原始檔喺 main 分支嘅 docs/。GitHub Pages 由 gh-pages 分支根目錄發佈。更新時將 docs/ 內容同步到 gh-pages 根目錄。用 Node.js 執行 `node test.cjs` 可以離線核對換日、地名、夏令時間、星曆、通勝、出生時柱、分享內容同每日專欄日期配對。
+原始檔喺 main 分支嘅 docs/。GitHub Pages 由 gh-pages 分支根目錄發佈。更新時將 docs/ 內容同步到 gh-pages 根目錄。用 Node.js 執行 `node test.cjs` 可以離線核對換日、地名、夏令時間、星曆、通勝、出生時柱、月相、分享內容、每日專欄及名家運程日期配對。更新中文資料時，按原站核實 docs/columns.js 內 localColumns 嘅出處、起訖日期同十二項次序。
 
 以下命令用 Python 3 標準庫重新下載公開資料，唔需要帳戶。先檢查資料差異同測試結果再發佈。
 
