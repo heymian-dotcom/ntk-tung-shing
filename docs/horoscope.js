@@ -34,19 +34,41 @@ function signDates(index){
   return pretty(md)+' – '+pretty(next-1);
 }
 
-// Geocentric tropical lunar longitude at 12:00 HKT (04:00 UTC). The local
-// calendar library's lunar series uses Julian centuries on the TT scale.
-function noonMoon({year,month,day}){
+// Geocentric tropical longitude. Interpolate unwrapped 6-hour Horizons
+// samples using four neighbouring values. Avoid interpolating over 0/360°.
+function skyPosition(angle,source){
+  const longitude=(angle%360+360)%360;
+  return {sign:Math.floor(longitude/30),third:Math.floor(longitude%30/10),longitude,source};
+}
+function jplAt(series,ms,stepHours){
+  const index=(ms-Date.UTC(2024,11,30))/(3600000*stepHours);
+  const i=Math.floor(index),u=index-i;
+  if(i<1||i+2>=series.length)return null;
+  const x=series[i]/100000;
+  const relative=j=>(series[i+j]/100000-x+540)%360-180;
+  const angle=x-relative(-1)*u*(u-1)*(u-2)/6-relative(1)*(u+1)*u*(u-2)/2+relative(2)*(u+1)*u*(u-1)/6;
+  return skyPosition(angle,'NASA JPL');
+}
+function moonAt(ms){
+  const moon=typeof MOON_LONGITUDES!=='undefined'&&jplAt(MOON_LONGITUDES,ms,6);
+  if(moon)return moon;
   const q=ShouXingUtil;
-  const utc=Solar.fromYmdHms(year,month,day,4,0,0).getJulianDay()-2451545;
+  const utc=(ms-Date.UTC(2000,0,1,12))/86400000;
   const t=(utc+q.dtT(utc))/36525;
-  const radians=q.mLon(t,-1)+q.nutationLon2(t)-3.4e-6;
-  const longitude=((radians*180/Math.PI)%360+360)%360;
-  return {sign:Math.floor(longitude/30),third:Math.floor(longitude%30/10)};
+  return skyPosition((q.mLon(t,-1)+q.nutationLon2(t)-3.4e-6)*180/Math.PI,'本機曆算');
+}
+function planetsAt(ms){
+  if(typeof PLANET_LONGITUDES==='undefined')return [];
+  const positions=PLANET_LONGITUDES.map(series=>jplAt(series,ms,24));
+  if(positions.includes(null))return [];
+  return positions.map((position,i)=>({...position,name:['水星','金星','木星'][i]}));
+}
+function noonMoon({year,month,day}){
+  return moonAt(Date.UTC(year,month-1,day,4));
 }
 
 // Each row describes one whole-sign house counted from the sun sign.
-// Within a house, the three columns follow successive 10° arcs of the Moon.
+// Each advice group has three variants for successive 10° arcs of a body.
 // These are editorial prompts for leisure, not measured probabilities.
 const THEMES=[
  ['主動出擊',
@@ -101,12 +123,15 @@ const THEMES=[
 const COLOURS=[['珊瑚紅','coral'],['松柏綠','pine'],['琥珀黃','amber'],['海灣藍','sea'],
   ['柿橙','orange'],['橄欖綠','olive'],['藕粉紅','rose'],['桑紫','plum'],
   ['靛藍','indigo'],['栗棕','chestnut'],['湖水青','aqua'],['丁香紫','lilac']];
-function horoscope(sign,date){
-  const moon=noonMoon(date);
+function horoscope(sign,date,instant){
+  const moon=instant==null?noonMoon(date):moonAt(instant);
   const house=(moon.sign-sign+12)%12;
   const [topic,job,love,money]=THEMES[house];
   const i=moon.third;
-  return {topic,job:job[i],love:love[i],money:money[i],moon:SIGNS[moon.sign][0]+'座',
+  const planets=planetsAt(instant??Date.UTC(date.year,date.month-1,date.day,4));
+  const [mercury=moon,venus=moon,jupiter=moon]=planets;
+  return {topic,job:job[mercury.third],love:love[venus.third],money:money[jupiter.third],
+    moon:SIGNS[moon.sign][0]+'座',planets,
     colour:COLOURS[(sign+moon.sign+i)%12]};
 }
 

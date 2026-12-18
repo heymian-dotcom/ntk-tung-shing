@@ -3,34 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'none'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://data.weather.gov.hk/weatherAPI/opendata/lunardate.php; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#faf9f4">
 <title>牛頭角日曆｜今日通勝、生肖與星座運程</title>
-<meta name="description" content="按香港時間睇每日黃曆、時辰吉凶同牛頭角返工貼士。直接揀生肖或星座睇每日運程，唔使提供生日。">
+<meta name="description" content="按所在地時間睇每日黃曆、時辰吉凶同生活貼士。直接揀生肖或星座睇每日運程，唔使提供生日。">
 <link rel="canonical" href="https://heymian-dotcom.github.io/ntk-tung-shing/">
 <meta property="og:title" content="牛頭角日曆｜每日通勝">
-<meta property="og:description" content="香港時間每日宜忌、時辰吉凶同返工貼士。直接揀生肖或星座就可以睇運程，唔使提供生日。">
+<meta property="og:description" content="實時定位、通勝宜忌同時辰吉凶。直接揀生肖或星座就可以睇運程，唔使提供生日。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://heymian-dotcom.github.io/ntk-tung-shing/">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="font" href="serif.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script defer src="lunar.js"></script>
 <script defer src="icons.js"></script>
-<script defer src="calendar.js"></script>
-<script defer src="horoscope.js"></script>
+<script defer src="sky-data.js"></script>
+<script defer src="calendar.js?v=3"></script>
+<script defer src="tz.js"></script>
+<script defer src="cities.js"></script>
+<script defer src="geo.js"></script>
+<script defer src="horoscope.js?v=3"></script>
 <script defer src="share.js"></script>
-<script defer src="app.js?v=2"></script>
+<script defer src="app.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap masthead">
   <h1><img src="mark.svg" alt="" width="40" height="40">牛頭角日曆</h1>
-  <div class="utilities"><span class="place"><i data-icon="pin"></i>香港・牛頭角</span>
-    <button id="share" class="outline"><i data-icon="share"></i>分享<span>日曆</span></button>
+  <div class="wherebar">
+    <button id="where" aria-label="選擇地區或查看定位狀態" aria-haspopup="dialog"><i data-icon="pin"></i><span id="areaName">香港（預設）</span><span class="small-chevron"></span></button>
+    <time id="wallClock">--:--:--</time>
+    <button id="locate" class="outline" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.8"/><path d="M12 1v3M12 20v3M1 12h3m16 0h3"/></svg><span id="locateText">實時定位</span></button>
   </div>
-</div></header>
+  <button id="share" class="outline"><i data-icon="share"></i>分享<span>日曆</span></button>
+</div>
+<p class="wrap" id="geoNotice" role="status" hidden></p>
+</header>
 <noscript>請開啟 JavaScript，就可以喺裝置上計算通勝同個人運程。</noscript>
 <main class="wrap">
 <section class="banner" aria-label="公曆與農曆">
@@ -49,6 +58,11 @@
     </div>
   </div>
 </section>
+<section class="instant" aria-label="當地時辰宜忌">
+  <div class="live-heading"><i data-icon="time"></i><strong id="periodName"></strong><span id="periodLuck"></span></div>
+  <div class="period-rows"><span><b>宜</b> <span id="periodYi"></span></span><span><b>忌</b> <span id="periodJi"></span></span></div>
+  <button id="sources" class="text-action" aria-haspopup="dialog"><i data-icon="info"></i><span id="dataLabel">資料來源</span></button>
+</section>
 <div class="panels">
   <section class="card almanac" aria-labelledby="bookTitle">
     <div class="heading"><h2><i data-icon="book"></i><span id="bookTitle">今日通勝</span></h2>
@@ -65,7 +79,7 @@
     </dl>
     <aside class="work">
       <img src="tea.svg" alt="" width="76" height="76">
-      <div><h3>牛頭角返工貼士</h3><p id="workTip"></p></div>
+      <div><h3 id="workTitle">牛頭角返工貼士</h3><p id="workTip"></p></div>
     </aside>
   </section>
   <section class="card fortune" aria-labelledby="personal">
@@ -103,10 +117,11 @@
 <section class="card hours" aria-labelledby="hourTitle">
   <div class="heading">
     <h2 id="hourTitle"><i data-icon="time"></i>時辰吉凶</h2>
-    <div class="zone">香港時間 <span id="clock"></span></div>
+    <div class="zone"><span id="zoneName">香港時間</span> <span id="clock"></span></div>
   </div>
   <ul id="times"></ul>
   <p id="hourNote"></p>
+  <p id="skyLine" class="hint"></p>
 </section>
 <footer>
   <span>通勝、生肖同星座運程只供娛樂參考。</span>

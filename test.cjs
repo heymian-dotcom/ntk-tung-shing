@@ -102,3 +102,64 @@ assert.equal(hourPillar(2000,2,29,23),'壬子');
 assert.equal(hourPillar(2000,2,29,23),hourPillar(2000,3,1,0));
 assert.throws(()=>hourPillar(2000,2,29,24));
 console.log('PASS 366 month/day inputs, 4380 daily star readings, all birth hours and both parts of 子時');
+
+// Run with the same source tables as the live app. No network or GPS required.
+const live=vm.createContext({Solar,ShouXingUtil});
+for(const name of ['tz','cities','geo','sky-data','calendar','horoscope']){
+  vm.runInContext(fs.readFileSync('docs/'+name+'.js','utf8'),live);
+}
+assert.equal(live.placeAt(22.3154,114.2192).name,'牛頭角');
+assert.equal(live.placeAt(22.2824,114.158).name,'中環');
+assert.equal(live.placeAt(40.7128,-74.006).zone,'America/New_York');
+assert.equal(live.placeSearch('東京')[0].zone,'Asia/Tokyo');
+assert.equal(live.placeSearch('Ngau Tau Kok')[0].name,'牛頭角');
+assert.throws(()=>live.placeAt(91,0));
+const instant=new Date('2026-12-18T16:15:37Z');
+assert.equal(live.localClock('Asia/Hong_Kong',instant).key,'2026-12-19');
+assert.equal(live.localClock('Asia/Tokyo',instant).time,'01:15');
+assert.equal(live.localClock('America/New_York',instant).key,'2026-12-18');
+assert.equal(live.localClock('America/New_York',instant).time,'11:15');
+assert.equal(live.localClock('America/New_York',instant).seconds,'37');
+assert.equal(live.localNoon('2026-03-08','America/New_York'),Date.parse('2026-03-08T16:00:00Z'));
+assert.equal(live.localNoon('2026-11-01','America/New_York'),Date.parse('2026-11-01T17:00:00Z'));
+assert.equal(live.localNoon('2026-11-01','Asia/Kathmandu'),Date.parse('2026-11-01T06:15:00Z'));
+assert.equal(vm.runInContext('Object.keys(HKO_TERMS).length',live),8*24);
+assert.equal(live.tableDate('2025-07-25'),'農曆閏六月初一');
+assert.equal(live.tableDate('2026-12-18'),'農曆十一月初十');
+assert.equal(live.dayData('2026-12-22').term,'冬至');
+assert.equal(live.dayData('2033-01-01').official,false);
+const day=live.dayData('2026-12-18');
+for(let h=0;h<24;h++){
+  const p=live.hourDetails(day,h);
+  const slot=day.hours[Math.floor((h+1)/2)];
+  assert.equal(p.name,slot.name);
+  assert.equal(p.god,slot.god);
+  assert.equal(p.luck,slot.luck);
+  assert.ok(live.rightNow(0,p).startsWith(slot.name+'時'));
+}
+// Independent one-minute JPL Horizons query (#31, Moon, centre 500@399).
+const observed=live.moonAt(Date.parse('2026-12-18T09:49:00Z'));
+assert.equal(observed.source,'NASA JPL');
+assert.ok(Math.abs(observed.longitude-10.4320543)<0.00001);
+assert.equal(live.moonAt(Date.parse('1902-01-01T00:00:00Z')).source,'本機曆算');
+let prevMoon;
+for(let t=Date.UTC(2025,0,1);t<Date.UTC(2033,0,1);t+=3*3600000){
+  const result=live.moonAt(t);
+  assert.equal(result.source,'NASA JPL');
+  assert.ok(result.longitude>=0&&result.longitude<360);
+  if(prevMoon){
+    const step=(result.longitude-prevMoon.longitude+360)%360;
+    assert.ok(step>1&&step<2.2,'continuous geocentric longitude across 360°');
+  }
+  prevMoon=result;
+}
+console.log('PASS locations, time zones, DST, HKO tables, 24 hours and JPL Moon samples');
+const sample=Date.parse('2026-12-18T09:49:00Z');
+const planetPositions=live.planetsAt(sample);
+assert.equal(planetPositions.length,3);
+for(const [i,value] of [258.5058268,220.7268633,146.9772264].entries()){
+  assert.ok(Math.abs(planetPositions[i].longitude-value)<0.00001);
+}
+assert.equal(live.planetsAt(Date.UTC(1902,0)).length,0);
+assert.equal(live.horoscope(0,day,sample).planets.length,3);
+console.log('PASS Mercury, Venus and Jupiter against separate Horizons samples');
