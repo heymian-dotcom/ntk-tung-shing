@@ -92,7 +92,7 @@ async function refreshMonthly(force=false){
 // date and an evergreen index. Never roll a previous edition into a new one.
 const localColumns={
   so:{
-    name:'蘇民峰',period:'月運',source:'蘇民峰官網',from:'2026-12-07',to:'2027-01-05',
+    name:'蘇民峰',period:'月運',source:'蘇民峰官網',checked:'2026-12-20',from:'2026-12-07',to:'2027-01-05',
     url:'https://www.masterso.com/life/life12.php',
     extra:['每月風水貼士','https://www.masterso.com/fungshai/fungshai2.php'],
     intro:'今期講年尾工作節奏、進修同生意機會。',
@@ -112,14 +112,14 @@ const localColumns={
     ]
   },
   yang:{
-    name:'雨揚老師',period:'週運',source:'TVBS 女人我最大',from:'2026-12-13',to:'2026-12-19',
-    url:'https://woman.tvbs.com.tw/constellation/68934',
+    name:'雨揚老師',period:'週運',source:'TVBS 女人我最大',checked:'2026-12-20',from:'2026-12-20',to:'2026-12-26',
+    url:'https://woman.tvbs.com.tw/constellation/69076',
     index:'https://woman.tvbs.com.tw/constellation/fortune/page/1',
-    intro:'今期整體運勢排頭三位嘅生肖係牛、蛇同猴。',
-    ratings:['222','555','233','344','534','555','222','433','545','432','434','444']
+    intro:'今期整體運勢排頭三位嘅生肖係馬、鼠同狗。',
+    ratings:['545','222','544','344','333','233','555','222','433','333','545','343']
   },
   mak:{
-    name:'麥玲玲',period:'年運',source:'新假期',from:'2026-12-18',to:'2027-12-31',
+    name:'麥玲玲',period:'年運',source:'新假期',checked:'2026-12-20',from:'2026-12-18',to:'2027-12-31',
     title:'2027 羊年',url:'https://www.weekendhk.com/tag/麥玲玲/',
     intro:'羊年十二生肖前瞻，睇工作機遇、人際關係同感情。',
     notes:[
@@ -138,7 +138,7 @@ const localColumns={
     ]
   },
   meng:{
-    name:'小孟老師',period:'月運',source:'TVBS 女人我最大',from:'2026-12-01',to:'2026-12-31',
+    name:'小孟老師',period:'月運',source:'TVBS 女人我最大',checked:'2026-12-20',from:'2026-12-01',to:'2026-12-31',
     title:'2026 年 12 月',url:'https://woman.tvbs.com.tw/constellation/68794',
     index:'https://woman.tvbs.com.tw/constellation/horoscopes/page/1',
     intro:'今期揀咗職場重點，完整月運亦有感情同理財分析。',
@@ -158,7 +158,7 @@ const localColumns={
     ]
   },
   tang:{
-    name:'唐綺陽',period:'週運',source:'TVBS 女人我最大',from:'2026-12-14',to:'2026-12-20',
+    name:'唐綺陽',period:'週運',source:'TVBS 女人我最大',checked:'2026-12-20',from:'2026-12-14',to:'2026-12-20',
     url:'https://woman.tvbs.com.tw/constellation/69070',
     index:'https://woman.tvbs.com.tw/master/jesse/page/1',
     intro:'今期逐個星座睇工作方向同感情相處。',
@@ -178,6 +178,38 @@ const localColumns={
     ]
   }
 };
+// Keep the previous published edition available only on its stated dates.
+const pastColumns={yang:[{
+    name:'雨揚老師',period:'週運',source:'TVBS 女人我最大',checked:'2026-12-20',from:'2026-12-13',to:'2026-12-19',
+    url:'https://woman.tvbs.com.tw/constellation/68934',
+    index:'https://woman.tvbs.com.tw/constellation/fortune/page/1',
+    intro:'今期整體運勢排頭三位嘅生肖係牛、蛇同猴。',
+    ratings:['222','555','233','344','534','555','222','433','545','432','434','444']
+  }]};
+function columnOn(id,date){
+  return pastColumns[id]?.find(c=>date>=c.from&&date<=c.to)||localColumns[id];
+}
+function columnRange(c){
+  const md=date=>Number(date.slice(5,7))+' 月 '+Number(date.slice(8))+' 日';
+  if(c.title)return c.title;
+  if(c.from.slice(0,7)===c.to.slice(0,7))return md(c.from)+'至 '+Number(c.to.slice(8))+' 日';
+  return md(c.from)+'至'+(c.from.slice(0,4)===c.to.slice(0,4)?'':'翌年 ')+md(c.to);
+}
+function renderFeatured(){
+  const box=$('featured');
+  box.replaceChildren();
+  for(const [id,kind] of [['so','生肖'],['yang','生肖'],['tang','星座']]){
+    const c=columnOn(id,key),matched=key>=c.from&&key<=c.to;
+    const link=editionLink('',matched?c.url:c.index||c.url);
+    link.className='feature master-'+id;
+    const info=editionNode('span','','feature-copy');
+    info.append(editionNode('strong',c.name+' · '+kind),editionNode('small',matched?columnRange(c):'呢日未有撮要 · 睇原站'));
+    const open=editionNode('span',id==='so'?'官網':matched?'原文':'專欄','feature-open');
+    open.insertAdjacentHTML('beforeend',icon('arrow'));
+    link.replaceChildren(editionNode('span',c.period,'period-tag '+(id==='so'?'monthly':'')),info,open);
+    box.append(link);
+  }
+}
 const dailyStarLinks=[
   ['Jessica Adams','https://www.jessicaadams.com/horoscopes/daily-horoscopes/'],
   ['Georgia Nicols','https://www.georgianicols.com/daily/'],
@@ -207,8 +239,8 @@ function columnPanel(name,period,link,url){
   return section;
 }
 function localPanel(id,index){
-  const c=localColumns[id],note=columnNote(c,key,index);
-  const source=!note?'原站':c.index?'原文':'專欄';
+  const c=columnOn(id,key),note=columnNote(c,key,index);
+  const source=!note?'最新專欄':c.index?'原文':'專欄';
   const box=columnPanel(c.name,c.period,source,note?c.url:c.index||c.url);
   if(note){
     const md=date=>Number(date.slice(5,7))+'月'+Number(date.slice(8))+'日';
@@ -217,9 +249,11 @@ function localPanel(id,index){
     const byline=editionNode('small','','column-byline');
     byline.append(editionNode('span',period),editionNode('span',c.source),
       editionNode('span',c.ratings?'原站評分':'本站撮要'));
+    if(c.checked)byline.append(editionNode('span',c.checked+' 核對'));
     box.append(byline,editionNode('p',note));
   }else{
-    box.append(editionNode('small',c.source+' · 呢日未有撮要，可到原站睇最新一期。'));
+    const reason=key>c.to?'上期已完結':'所選日期未有收錄';
+    box.append(editionNode('small',c.source+' · '+reason+'，請到原站睇最新一期。'));
   }
   if(c.extra)box.append(editionLink(...c.extra));
   if(id==='mak'&&note){
@@ -243,7 +277,7 @@ function monthlyPanel(id,index){
     return panel;
   }
   const isWofs=id==='wofs';
-  panel.append(editionNode('small',date+' · '+source.byline));
+  panel.append(editionNode('small',date+' · '+source.byline+(feed.success?' · '+stampWhen(feed.success)+' 查閱':'')));
   if(index===null){
     panel.append(editionNode('p',isWofs?'揀生肖睇英文月運標題。':'揀星座睇英文月運節錄。','column-empty'));
   }else{
@@ -305,7 +339,7 @@ function showColumns(kind){
     '<div class="column-tools"><small id="columnStatus" role="status"></small>'+
     '<button id="reloadMonthly" class="text-action">'+icon('reset')+'更新網上月運</button></div>'+
     '<h3>每日'+(stars?'星座':'生肖')+'運程</h3><div class="expert" id="columnDaily"></div>'+
-    '<div id="columnLinks"></div><p class="hint column-hint">中文撮要只限標示嘅期數。網上月運會一併查閱 WOFS、Astrology Zone 同 Sally Kirkman，喺本機配對。原站會收到 IP 地址，查詢同連結唔附帶個人選擇。運程只供娛樂。</p>');
+    '<div id="columnLinks"></div><p class="hint column-hint">中文週運、月運同年運按標示期數人手整理，轉期後請到原站查閱。網上月運會一併查閱 WOFS、Astrology Zone 同 Sally Kirkman，喺本機配對。原站會收到 IP 地址，查詢同連結唔附帶個人選擇。運程只供娛樂。</p>');
   const picker=$('columnSign');
   picker.dataset.kind=kind;
   const label=stars?'揀星座':'揀生肖';

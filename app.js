@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const put=(id,value)=>{$(id).textContent=value};
+const put=(id,value)=>{const el=$(id);if(el.textContent!==String(value))el.textContent=value};
 const options=(min,max,suffix='')=>Array.from({length:max-min+1},(_,i)=>'<option value="'+(i+min)+'">'+(i+min)+suffix+'</option>').join('');
 const list=items=>items.map(i=>'<span>'+i+'</span>').join('');
 const pair=(title,line)=>'<div><dt>'+title+'</dt><dd>'+line+'</dd></div>';
@@ -36,6 +36,8 @@ function showDay(value){
   showHours();
   liveSky();
   showEditions();
+  renderFeatured();
+  renderOutlook();
   if(showing==='columns'&&modal.open)renderColumns();
 }
 function momentForDay(){
@@ -96,7 +98,8 @@ function showHours(){
   const current=today?Math.floor((h+1)/2)%12:-1;
   period=hourDetails(data,h);
   updateClock();
-  put('periodName',(today?'此刻':'當日正午')+'・'+period.name+'時');
+  put('periodName',(today?'此刻':'正午')+'・'+period.name+'時');
+  setPeriodContext();
   put('periodLuck',period.luck);
   $('periodLuck').classList.toggle('bad',period.luck==='凶');
   put('periodYi',highlights(period.yi).slice(0,3).join('、'));
@@ -159,17 +162,21 @@ function tick(){
     if(showing==='details'||showing==='picker')modal.close();
   }else{
     if(old.hour!==next.hour)showHours();else updateClock();
-    if(old.time!==next.time&&key===now.key)liveSky();
+    if(old.time!==next.time&&key===now.key){
+      liveSky();
+      if(showing==='plan'&&modal.open)updatePlanDate();
+    }
   }
-  if(old.time!==next.time||old.key!==next.key){refreshEditions();refreshMonthly()}
+  if(old.time!==next.time||old.key!==next.key){refreshEditions();refreshMonthly();refreshWeather()}
   if(old.time!==next.time&&(hkoState.key!==hongKong().key||Date.now()-hkoState.checked>=(hkoState.status==='fallback'?900000:21600000)))syncLunar();
 }
 $('previous').onclick=()=>showDay(shiftDay(key,-1));
 $('next').onclick=()=>showDay(shiftDay(key,1));
 $('today').onclick=()=>showDay(now.key);
 setInterval(()=>{if(!document.hidden)tick()},1000);
-window.addEventListener('online',()=>{if(hkoState.status==='fallback')syncLunar();refreshEditions(true);refreshMonthly(true)});
+window.addEventListener('online',()=>{if(hkoState.status==='fallback')syncLunar();refreshEditions(true);refreshMonthly(true);refreshWeather(true)});
 function clearError(){
+  if($('error').hidden)return;
   $('birthHint').hidden=false;
   $('error').hidden=true;
   put('error','');
@@ -177,12 +184,16 @@ function clearError(){
 function updateBirthFields(){
   const withYear=$('by').value.trim()!=='';
   const hour=$('bh');
+  // A change event can fire between touchstart and click on iOS. Avoid
+  // replacing the button or select text while a tap is in progress.
+  clearError();
+  if(hour.disabled===!withYear&&hour.dataset.ready)return;
+  hour.dataset.ready='1';
   hour.disabled=!withYear;
   if(!withYear)hour.value='';
   hour.options[0].textContent=withYear?'出生時辰（選填，唔知可略過）':'填埋年份就可以揀出生時辰';
-  put('birthHint',withYear?'時辰只用嚟推算傳統時柱，唔會影響星座。':'只填月日睇星座，填埋年份可以一齊睇生肖。');
+  put('birthHint',withYear?'只喺本機換算。時辰只用嚟推算時柱，唔會改變星座。':'只喺本機換算。填月日睇星座，填埋年份亦可以睇生肖。');
   put('readBirth',withYear?'睇生肖同星座運程':'睇星座運程');
-  clearError();
 }
 function clearForm(){
   $('birthForm').reset();
@@ -205,8 +216,10 @@ function mode(next){
   $('zodiac').hidden=panel!=='zodiac';
   $('star').hidden=panel!=='star';
   $('chooser').hidden=hasResult;
-  $('resultShare').hidden=$('result').hidden=!hasResult;
-  $('reset').hidden=personal.zodiac===null&&personal.star===null;
+  $('readingBody').hidden=$('resultShare').hidden=$('result').hidden=!hasResult;
+  $('reset').hidden=panel!=='birth'&&personal.zodiac===null&&personal.star===null;
+  $('privateNote').hidden=!$('reset').hidden;
+  put('resetText',panel==='birth'?'清除輸入':'收埋結果');
   if(hasResult)renderReading();
   else $('result').replaceChildren();
   showEditions();
@@ -216,22 +229,23 @@ function reset(next='zodiac'){
   mode(next);
 }
 function renderReading(){
-  if(panel==='star'){
-    const i=personal.star,name=SIGNS[i][0]+'座';
-    const r=horoscope(i,data,momentForDay());
-    const planets=r.planets.map(p=>'<span>'+p.name+' · '+SIGNS[p.sign][0]+'座</span>').join('');
-    const meta=(SIGNS[i][3]?'即'+SIGNS[i][3]+' · ':'')+signDates(i)+' · '+'火土風水'[i%4]+'象';
-    $('result').innerHTML='<div class="reading star-reading">'+starIcon(i)+'<div><strong>'+name+'・'+r.topic+'</strong><p>'+meta+'</p></div></div>'+
-      '<dl class="advice">'+pair('工作',r.job)+pair('感情',r.love)+pair('財運',r.money)+'</dl>'+
-      '<div class="sky-note"><span><i class="swatch '+r.colour[1]+'"></i>幸運色　'+r.colour[0]+'</span><span>'+(key===now.key?'現時':'正午')+'月亮在'+r.moon+'</span></div>'+
-      (planets?'<div class="planet-row">'+planets+'</div>':'')+
-      '<p class="compare">本站解讀 · 只供娛樂　<a href="https://astro.click108.com.tw/" target="_blank" rel="noreferrer">其他每日星座 ↗</a></p>';
-    return;
-  }
-  const i=personal.zodiac,r=readingFor(i,data),pillar=personal.pillar;
-  $('result').innerHTML='<div class="reading">'+portrait(i)+'<div><strong>屬'+ANIMALS[i]+'・'+r.heading+'</strong><p>'+r.note+'</p></div></div>'+
-    '<dl class="advice">'+pair('工作',r.job)+pair('人緣',r.people)+pair('財運',r.money)+(key===now.key?pair('此刻',rightNow(i,period)):'')+'</dl>'+
-    (pillar?'<p class="pillar"><strong>時柱 '+pillar+'</strong>　'+pillarNote(pillar,data.branch)+'</p>':'');
+  const star=panel==='star',index=personal[panel];
+  const r=star?horoscope(index,data,momentForDay()):readingFor(index,data);
+  const title=star?SIGNS[index][0]+'座・'+r.topic:'屬'+ANIMALS[index]+'・'+r.heading;
+  const logo=star?starIcon(index):portrait(index);
+  const note=star?(SIGNS[index][3]?'即'+SIGNS[index][3]+' · ':'')+signDates(index)+' · '+'火土風水'[index%4]+'象':r.note;
+  const {lunch,colour}=officeNotes(panel,index,data,r);
+  const expanded=$('workNotes')?.open;
+  const pillar=personal.pillar;
+  const sky=star?'<div class="planet-row"><span>月亮 · '+r.moon+'</span>'+
+    r.planets.map(p=>'<span>'+p.name+' · '+SIGNS[p.sign][0]+'座</span>').join('')+'</div>':'';
+  $('result').innerHTML='<div class="reading">'+logo+'<div><strong>'+title+'</strong>'+
+    '<small>'+data.month+' 月 '+data.day+' 日 · 本站解讀</small></div></div>'+
+    '<p class="lead">'+note+'</p><dl class="advice">'+pair('工作',r.job)+
+    pair(star?'感情':'人緣',star?r.love:r.people)+pair('財運',r.money)+'</dl>'+
+    (!star&&pillar?'<p class="pillar"><strong>時柱 '+pillar+'</strong>　'+pillarNote(pillar,data.branch)+'</p>':'')+
+    '<details id="workNotes"'+(expanded?' open':'')+'><summary>返工小貼士<span class="colour"><i class="swatch '+colour[1]+'"></i>幸運色　'+colour[0]+'</span><i class="small-chevron"></i></summary>'+
+    '<dl class="advice">'+pair('午餐',lunch)+(!star&&key===now.key?pair('此刻',rightNow(index,period)):'')+'</dl>'+sky+'</details>';
 }
 function revealReading(){
   $('result').focus({preventScroll:true});
@@ -284,11 +298,27 @@ $('reset').onclick=()=>{
   reset(tab);
   $(tab+'Tab').focus({preventScroll:true});
 };
-window.addEventListener('pagehide',()=>{
-  if(showing==='columns'){modal.close();content.replaceChildren()}
-  reset();
+function clearPrivate(){
+  if(['columns','outlook'].includes(showing)){
+    if(modal.open)modal.close();
+    showing='';
+    content.replaceChildren();
+  }
+  if(panel!=='zodiac'||personal.star!==null||personal.zodiac!==null)reset();
+  else clearForm();
+}
+// A native picker can temporarily move focus without hiding the page.
+// Erase forms unconditionally on backgrounding, including partially entered dates.
+window.addEventListener('blur',()=>{
+  if(!['SELECT','INPUT'].includes(document.activeElement?.tagName)&&
+    (personal.star!==null||personal.zodiac!==null||['columns','outlook'].includes(showing)))clearPrivate();
 });
-window.addEventListener('pageshow',evt=>{if(evt.persisted)reset();tick()});
+window.addEventListener('pagehide',clearPrivate);
+window.addEventListener('pageshow',evt=>{
+  document.body.classList.remove('away');
+  if(evt.persisted)clearPrivate();
+  tick();
+});
 
 function openDialog(kind,title,html){
   showing=kind;
@@ -351,10 +381,10 @@ $('about').onclick=()=>{
    '<h3>星座運程</h3><p>用公曆月日按常見太陽星座日期表換算。交界日可能因年份同出生時間有出入，你可以直接揀已知嘅星座。射手座又叫人馬座，摩羯座又叫山羊座。</p>'+
    '<p>今日用當前時間嘅地心月亮黃經，其他日期用當地正午，推算月亮所在星座，再由你揀嘅星座開始數，配對十二個生活主題。每個星座分三段，每段十度。水星、金星同木星所在嘅段數，分別用嚟揀工作、感情同財運建議。冇行星星曆嘅日期，三項都用月亮嘅段數。幸運色由所選星座同月亮位置配對。</p>'+
    '<p>內容只供娛樂，並非完整八字或出生星盤。未有科學證據證明加入時辰會令運程預測更準。</p>'+
-   '<h3>私隱</h3><p>生日同時辰只喺本機換算，成功後即時清空輸入欄。生肖、星座同時柱只暫時留喺呢個分頁。撳「清除重選」、重新載入或離開就會清除。日曆唔會上傳生日、生肖、時辰或星座。分享圖只用香港今日嘅公開通勝資料，連結只會打開日曆首頁。</p>'+
+   '<h3>私隱</h3><p>生日同時辰只喺本機換算，成功後即時清空輸入欄。生肖、星座同時柱只暫時留喺呢個分頁。撳「收埋結果」、切換分頁、轉去背景或離開網頁就會清除。未完成嘅生日輸入同名家選擇亦會一齊清走。日曆唔會上傳生日、生肖、時辰或星座。分享圖只用香港今日嘅公開通勝資料，連結只會打開日曆首頁。WhatsApp 早晨訊息有獨立預覽，撳「用 WhatsApp 開啟」先會將公開文字交畀 WhatsApp。你可以自行揀收件人同確認傳送。</p>'+
    '<h3>實時定位同時鐘</h3><p>只會喺你撳「實時定位」後請求權限。地名按附近位置估算，邊界地區可能有誤。時鐘用裝置時間，按所在地時區顯示。轉到背景會暫停，撳「停止定位」或離開頁面會清除定位。座標唔會上傳或儲存。</p>'+
    '<p>地名參考 <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> 嘅 cities15000（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>，節錄、四捨五入及補充中文地名），另加香港社區中心點。時區參考 GeoNames 同 <a href="tz-LICENSE.txt" target="_blank" rel="noreferrer">tz-lookup</a>。</p>'+
-   '<h3>聯網資料</h3><p>網頁由 GitHub Pages 提供，開啟時、香港換日同每六小時向香港天文台核對香港今日農曆。另會從 Geomancy.Net、Astrology.com.au、Astrostyle 同 Feng Shui Store 一併讀取公開預測。打開名家運程時會再向 WOFS、Astrology Zone 同 Sally Kirkman 查閱全部生肖及星座嘅月運。網絡服務會收到 IP 地址，天文台查詢參數只包括香港今日日期。網頁唔會將你揀嘅日子或地點傳送出去。</p>'+
+   '<h3>聯網資料</h3><p>網頁由 GitHub Pages 提供，開啟時、香港換日同每六小時向香港天文台核對香港今日農曆。香港氣溫、警告同預報來自天文台，約每五分鐘更新，唔跟定位改變。另會從 Geomancy.Net、Astrology.com.au、Astrostyle 同 Feng Shui Store 一併讀取公開預測。打開名家運程時會再向 WOFS、Astrology Zone 同 Sally Kirkman 查閱全部生肖及星座嘅月運。網絡服務會收到 IP 地址，天文台查詢只用香港今日日期或固定嘅公開天氣資料類別。網頁唔會將你揀嘅日子或地點傳送出去。</p>'+
    '<p class="hint link"><a href="lunar-LICENSE.txt" target="_blank" rel="noreferrer">曆法程式授權</a> · <a href="font-LICENSE.txt" target="_blank" rel="noreferrer">字型授權</a></p>');
 };
 
@@ -368,17 +398,24 @@ function shareDialog(){
   tick();
   disposeShare();
   const card=publicAlmanac();
-  // Keep the Pages project folder and strip all URL parameters.
-  const url=new URL('./',window.location.href).href;
+  const url=PUBLIC_HOME;
   openDialog('share','分享今日通勝',
     '<div class="safe-note">'+icon('lock')+'<p>只分享香港今日嘅通勝，唔會顯示位置、生肖、星座、生日、時辰或個人運程。</p></div>'+
     '<div id="poster"><p class="hint" role="status" id="wait">準備緊分享圖…</p><img id="preview" alt="今日通勝分享圖預覽" hidden></div>'+
     '<button class="primary" id="sendImage" hidden>'+icon('share')+'分享圖片</button>'+
     '<div class="share-options"><a id="download" class="outline" hidden>'+icon('picture')+'下載圖片</a><button class="outline" id="copy">'+icon('copy')+'複製連結</button></div>'+
+    '<details id="greeting"><summary>WhatsApp 早晨訊息<i class="small-chevron"></i></summary><p id="greetingText"></p>'+
+    '<a id="whatsapp" class="primary" target="_blank" rel="noopener noreferrer">用 WhatsApp 開啟 ↗</a></details>'+
     '<p id="status" class="hint" role="status"></p><input class="link" id="link" aria-label="日曆首頁連結" readonly hidden>');
   document.body.classList.add('sharing');
   const preview=$('preview'),status=$('status'),link=$('link'),send=$('sendImage'),download=$('download');
   const active=()=>modal.open&&$('preview')===preview;
+  const greeting=publicGreeting(card);
+  put('greetingText',greeting);
+  $('whatsapp').href='https://wa.me/?text='+encodeURIComponent(greeting);
+  $('greeting').ontoggle=()=>{
+    if(active()&&$('greeting').open)$('whatsapp').scrollIntoView({block:'nearest'});
+  };
   link.value=url;
   link.onclick=()=>link.select();
   $('copy').onclick=async()=>{
@@ -475,12 +512,21 @@ function beginWatch(){
   stopWatch();
   if(!navigator.geolocation){locationFailure(2);return}
   const id=watchId;
+  let latest=0;
   put('locateText','取消定位');
   $('locate').setAttribute('aria-pressed','true');
   geoNotice('定位中… 座標只喺本機配對附近地名，唔會上傳或儲存。');
   try{
-    watch=navigator.geolocation.watchPosition(pos=>{
+    watch=navigator.geolocation.watchPosition(async pos=>{
       if(watchId!==id)return;
+      const fix=++latest;
+      const loaded=await loadGeo();
+      if(watchId!==id||fix!==latest||document.hidden)return;
+      if(!loaded){
+        choosePlace({...DEFAULT_PLACE});
+        geoNotice('未能載入地名表，暫用香港時間。你可以手動揀香港地區，或者稍後再試。');
+        return;
+      }
       const {latitude,longitude,accuracy}=pos.coords;
       let match;
       try{match=placeAt(latitude,longitude)}catch{locationFailure(2);return}
@@ -492,6 +538,7 @@ function beginWatch(){
       }else if(showing==='location')locationStatus();
     },err=>{
       if(watchId!==id)return;
+      latest++;
       if(lastFix&&err.code!==1){
         geoNotice('暫時收唔到定位訊號，顯示緊上次位置。撳地點名可以查看時間。');
       }else locationFailure(err.code);
@@ -506,13 +553,16 @@ function toggleLocation(){
 $('locate').onclick=toggleLocation;
 let resumeLocation=false;
 document.addEventListener('visibilitychange',()=>{
+  document.body.classList.toggle('away',document.hidden);
   if(document.hidden){
+    clearPrivate();
     resumeLocation=watch!==null;
     if(resumeLocation)stopWatch();
   }else{
     tick();
     refreshEditions();
     refreshMonthly();
+    refreshWeather();
     if(resumeLocation){resumeLocation=false;beginWatch()}
   }
 });
@@ -539,10 +589,11 @@ $('where').onclick=()=>{
   $('locateHere').onclick=toggleLocation;
   $('defaultPlace').onclick=()=>choosePlace({...DEFAULT_PLACE});
   $('deviceZone').onclick=()=>choosePlace({source:'device',name:'裝置時區',zone:Intl.DateTimeFormat().resolvedOptions().timeZone||HK});
-  const update=()=>{
-    const target=$('placeOptions');
+  const field=$('findCity'),target=$('placeOptions');
+  let search=0;
+  const draw=(query,status='')=>{
     target.replaceChildren();
-    const results=placeSearch($('findCity').value.trim());
+    const results=placeSearch(query);
     for(const p of results){
       const button=document.createElement('button');
       const meta=document.createElement('small');
@@ -552,9 +603,19 @@ $('where').onclick=()=>{
       button.onclick=()=>choosePlace({...p,source:'manual'});
       target.appendChild(button);
     }
-    if(!results.length)target.textContent='搵唔到？試吓城市英文名，或者用裝置時區。';
+    if(status)target.append(editionNode('p',status,'hint'));
+    else if(!results.length)target.textContent='搵唔到？試吓城市英文名，或者用裝置時區。';
   };
-  $('findCity').oninput=update;
+  const update=async()=>{
+    const query=field.value.trim(),id=++search;
+    const local=!query||localRows.some(r=>[r[0],r[5]].some(n=>placeKey(n)===placeKey(query)))||query==='香港';
+    if(local||hasCities()){draw(query);return}
+    draw(query,'載入世界城市中…');
+    const ok=await loadCities();
+    if(search!==id||!target.isConnected||!modal.open)return;
+    draw(query,ok?'':'目前只可以揀香港同澳門地區。請檢查網絡，或使用裝置時區。');
+  };
+  field.oninput=update;
   update();
 };
 
@@ -583,7 +644,7 @@ $('sources').onclick=()=>{
    '<h3 id="sourceDay"></h3><p id="sourceDayLunar"></p>'+
    '<h3 id="sourceSky"></h3><p id="sourceWhen"></p><dl class="more" id="skyPositions"></dl>'+
    '<p class="hint">2025 至 2032 年用 NASA JPL Horizons 星曆。月亮每六小時一筆，水星、金星同木星每日一筆，兩筆之間用插值估算。其餘日期用本機曆算月亮位置。首頁月相以日月嘅地心黃經差估算，圖示以北方朝上。星曆同曆表擷取日期為 '+SKY_RETRIEVED+'。</p>'+
-   '<h3>通勝同運程</h3><p>宜忌、沖煞同時辰用 lunar-javascript 1.7.9 計算。「本站解讀」由本網站編寫，按當地日期、時辰或月亮位置配對。天文台同 NASA 只提供曆法或天文資料，唔會預測運程。</p>'+
+   '<h3>通勝同運程</h3><p>宜忌、沖煞同時辰用 lunar-javascript 1.7.9 計算。「本站解讀」由本網站編寫，按當地日期、時辰或月亮位置配對。七日運程採用所選日期起計嘅每日解讀。「按事情揀時辰」會分開列明全日同時辰嘅宜忌，開會、簽約等現代活動由本站配對接近嘅通勝項目。天文台同 NASA 只提供曆法或天文資料，唔會預測運程。</p>'+
    '<h3>查閱原始資料</h3><p class="links"><a target="_blank" rel="noreferrer" href="https://www.hko.gov.hk/tc/gts/time/conversion.htm">天文台曆表</a> · <a target="_blank" rel="noreferrer" href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> · <a target="_blank" rel="noreferrer" href="https://www.npmjs.com/package/lunar-javascript">曆法程式</a></p>'+
    '<h3>每日專欄</h3><button id="forecastSources" class="text-action">查閱四個預測來源同更新狀態 '+icon('next')+'</button>'+
    '<h3>其他民俗及星座解讀</h3><p class="links"><a target="_blank" rel="noreferrer" href="https://ecal.click108.com.tw/index.php">科技紫微網農民曆</a> · <a href="https://astro.click108.com.tw/" target="_blank" rel="noreferrer">中文每日星座</a> · <a target="_blank" rel="noreferrer" href="https://astrostyle.com/horoscopes/daily/">AstroStyle 每日星座（英文）</a></p><p class="hint">外部網站各有解讀，只供娛樂。連結唔會附帶所選星座、生日或位置。</p>');
@@ -707,10 +768,14 @@ function showEditions(){
   }
   expertPreview(panel);
   $('moreColumns').hidden=$('localCaption').hidden=$('result').hidden;
-  put('moreColumns',panel==='star'?'睇唐綺陽、Susan Miller 等星座運程 ›':'睇蘇民峰、麥玲玲等生肖運程 ›');
+  put('moreColumns',panel==='star'?'星座名家對照':'生肖名家對照');
+  $('moreColumns').insertAdjacentHTML('beforeend',icon('next'));
+  const feedsReady=Object.values(feeds).filter(f=>editionFor(f.records,key)).length;
+  const failures=Object.values(feeds).filter(f=>f.status==='failed').length;
+  put('dailyStatus',refreshActive?'查閱每日專欄中…':failures?'有 '+failures+' 個來源未能更新':feedsReady?'已配對 '+feedsReady+' 份日運專欄':'未有當日專欄');
   if(showing==='columns'&&modal.open)renderDailyPanels();
   $('refreshEditions').disabled=refreshActive;
-  const feed=panel==='star'?[feeds.chinese,feeds.star].find(x=>x.status==='failed')||feeds.chinese:feeds.zodiac;
+  const feed=Object.values(feeds).find(f=>f.status==='failed')||feeds.zodiac;
   put('editionTime',refreshActive?'更新中':feed.status==='failed'?'重試':'更新');
   $('refreshEditions').title=feed.checked?'上次查閱 '+stampWhen(feed.checked)+'，重新查閱':'重新查閱';
   if(showing==='editions'&&modal.open)updateSourceList();
@@ -744,14 +809,16 @@ $('editionInfo').onclick=()=>{
     '<h3>星座 · Astrology.com.au</h3><p>由澳洲占星師 <a href="https://astrology.com.au/about-dadhichi" target="_blank" rel="noreferrer">Dadhichi Toth</a> 創辦，網站提供繁體中文版。所有人都由同一個白羊座頁面讀取十二星座短摘，撳原文會打開全部星座。只顯示日期吻合嘅短摘。</p>'+
     '<h3>星座 · The AstroTwins</h3><p><a href="https://astrostyle.com/astrotwins/" target="_blank" rel="noreferrer">Ophira 同 Tali Edut</a> 喺 Astrostyle 發表嘅每日專欄。原站按紐約時間刊登，香港朝早可能未有今日篇章，週末有時合刊。英文節錄來自所選星座段落，中文主題由本站按原文關鍵詞配對。</p>'+
     '<h3>通勝 · Daniel Hanna</h3><p>按 Feng Shui Store 專欄標題嘅適用日期配對英文通勝，撳「原文」睇圖表。各家計法可能有出入。本站嘅時辰同宜忌繼續用本機曆法推算。</p>'+
-    '<h3>名家運程</h3><p>喺首頁日期下面撳「生肖風水」或者「星座名家」，可以對照中文週運、月運同年運，亦可以更新三個英文月運來源。</p><p><a href="https://www.masterso.com/life/life12.php" target="_blank" rel="noreferrer">蘇民峰 · 每月生肖運程 ↗</a> 每月更新，按原站列出嘅起訖日期閱讀。</p>'+
+    '<h3>名家運程</h3><p>喺首頁「名家運程」撳「生肖風水」或者「星座名家」，可以對照中文週運、月運同年運，亦可以更新三個英文月運來源。</p><p><a href="https://www.masterso.com/life/life12.php" target="_blank" rel="noreferrer">蘇民峰 · 每月生肖運程 ↗</a> 每月更新，按原站列出嘅起訖日期閱讀。</p>'+
     '<h3>更新同私隱</h3><p>開頁同香港換日時查閱，頁面開住時約每半小時再查。網站只會一併下載公開資料，喺本機配對。原站會收到 IP 地址，查詢唔附生肖、星座、生日、位置或所選日期。資料只留喺目前分頁。</p>'+
     '<p class="hint">「本站解讀」由本站編寫。所有運程只供娛樂參考。</p>');
   updateSourceList();
   $('reloadAll').onclick=()=>refreshEditions(true);
 };
 
+setupFeatures();
 reset();
 setPlace({...DEFAULT_PLACE});
 syncLunar();
 refreshEditions();
+refreshWeather();

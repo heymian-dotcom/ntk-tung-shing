@@ -12,6 +12,16 @@ function publicAlmanac(){
   };
 }
 
+// The greeting uses the same allowlist as the exported image. The project
+// homepage is fixed so a query string, selected date or URL fragment cannot leak.
+const PUBLIC_HOME='https://heymian-dotcom.github.io/ntk-tung-shing/';
+function publicGreeting(card){
+  return ['早晨！今日係 '+card.month+' 月 '+card.day+' 日（'+card.weekday+'）',
+    card.lunar+' · 香港通勝',
+    '宜　'+card.yi.join('、'),'忌　'+card.ji.join('、'),
+    '祝你今日事事順利。',PUBLIC_HOME].join('\n');
+}
+
 // Redraw only the public card on a clean surface. No screen or DOM capture.
 function drawCard(ctx,card,mark){
   const ink='#222722',green='#296953',red='#b4442b',muted='#656961';
