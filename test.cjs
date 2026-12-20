@@ -232,7 +232,12 @@ for(const c of Object.values(columns)){
   assert.equal(live.columnNote(c,c.from,null),c.intro);
   for(let i=0;i<12;i++)assert.ok(live.columnNote(c,c.to,i));
 }
-assert.match(live.columnNote(columns.yang,'2026-12-18',1),/工作 5\/5/);
+assert.equal(live.columnOn('yang','2026-12-19').url,'https://woman.tvbs.com.tw/constellation/68934');
+assert.equal(live.columnOn('yang','2026-12-20').url,'https://woman.tvbs.com.tw/constellation/69076');
+assert.equal(live.columnOn('yang','2026-12-26').url,'https://woman.tvbs.com.tw/constellation/69076');
+assert.equal(live.columnNote(live.columnOn('yang','2026-12-27'),'2026-12-27',1),null);
+assert.match(live.columnNote(live.columnOn('yang','2026-12-20'),'2026-12-20',1),/工作 2\/5/);
+assert.match(live.columnNote(live.columnOn('yang','2026-12-18'),'2026-12-18',1),/工作 5\/5/);
 assert.ok(live.columnNote(columns.so,'2027-01-05',11));
 assert.equal(live.columnNote(columns.so,'2027-01-06',11),null);
 const pubDate={date:'2024-01-30T19:00:00',date_gmt:'2024-01-30T11:00:00'};
@@ -268,3 +273,92 @@ for(const source of ['sally','susan']){
   }
 }
 console.log('PASS dated Chinese notes, automatic monthly feeds, leap day, links, authors and incomplete editions');
+
+// Location files are unnecessary on the first visit or for local choices.
+const nearby=vm.createContext({});
+vm.runInContext(fs.readFileSync('docs/geo.js','utf8'),nearby);
+assert.equal(nearby.hasCities(),false);
+assert.equal(nearby.placeSearch('牛頭角')[0].zone,'Asia/Hong_Kong');
+assert.equal(nearby.placeSearch('中環')[0].name,'中環');
+assert.equal(nearby.placeSearch('東京').length,0);
+assert.equal(nearby.placeSearch('').length,10);
+const greeting=sharing.publicGreeting(poster);
+assert.ok(greeting.includes('https://heymian-dotcom.github.io/ntk-tung-shing/'));
+assert.ok(!/[?#]|生肖|生日|時柱|星座|出生|個人運程/.test(greeting));
+console.log('PASS local location choices and public-only greeting');
+
+vm.runInContext(fs.readFileSync('docs/planning.js','utf8'),live);
+const actions=vm.runInContext('ACTIVITIES',live);
+assert.equal(actions.length,12);
+const holiday=live.dayData('2026-12-20');
+const plan=(item,hour)=>live.activityPlan(holiday,actions.find(a=>a.label===item),hour);
+assert.equal(plan('祈福',12).overall,'宜');
+assert.equal(plan('祈福',12).current.grade,'忌');
+assert.equal(plan('祈福',12).best.start,15);
+assert.equal(plan('祈福',13).current.grade,'宜');
+assert.equal(plan('祈福',13).current.luck,'凶');
+assert.equal(plan('祈福',15).best.active,true);
+assert.equal(plan('開市',12).overall,'忌');
+assert.equal(plan('開市',12).best,null);
+assert.equal(plan('約會',12).best,null);
+assert.equal(plan('簽約',12).hourTerm,'交易');
+assert.equal(plan('簽約',12).dayTerm,'立券');
+assert.equal(plan('祈福',null).current,null);
+assert.equal(live.activityGrade({yi:['無'],ji:[]},'開市'),'未列明');
+assert.equal(live.activityGrade({yi:['開市'],ji:['諸事不宜']},'開市'),'忌');
+assert.equal(live.activityGrade({yi:['嫁娶','餘事勿取'],ji:[]},'嫁娶'),'宜');
+assert.equal(live.activityGrade({yi:['嫁娶','餘事勿取'],ji:[]},'開市'),'忌');
+for(const d of ['1901-01-01','2024-02-29','2026-12-20','2026-12-31','2027-01-01','2100-12-31']){
+  const date=live.dayData(d);
+  const parts=live.civilSlots(date);
+  assert.equal(parts.length,13);
+  assert.equal(live.slotRange(parts[0]),'00:00–01:00');
+  assert.equal(live.slotRange(parts[12]),'23:00–24:00');
+  for(let h=0;h<24;h++){
+    const actual=live.hourDetails(date,h);
+    for(const activity of actions){
+      const {overall,current,best,slots}=live.activityPlan(date,activity,h);
+      assert.equal(slots.filter(s=>s.active).length,1);
+      assert.equal(current.luck,actual.luck);
+      assert.equal(current.name,actual.name);
+      assert.ok(current.start<=h&&current.end>h);
+      if(best){
+        assert.notEqual(overall,'忌');
+        assert.ok(best.end>h);
+        assert.equal(best.luck,'吉');
+        assert.equal(best.grade,'宜');
+        assert.ok(!slots.some(s=>s.end>h&&s.start<best.start&&s.luck==='吉'&&s.grade==='宜'));
+      }
+    }
+  }
+}
+console.log('PASS 12 activities, same-day conflicts, elapsed slots and both halves of 子時');
+for(const kind of ['star','zodiac']){
+  for(let i=0;i<12;i++){
+    const days=live.outlook(kind,i,'2026-12-30','Asia/Hong_Kong');
+    assert.equal(days.length,7);
+    assert.equal(days.at(-1).key,'2027-01-05');
+    for(const result of days)assert.ok(result.heading&&result.job&&result.people&&result.money);
+    const notes=live.officeNotes(kind,i,holiday,kind==='star'?live.horoscope(i,holiday):live.readingFor(i,holiday));
+    assert.ok(notes.lunch&&notes.colour[0]);
+  }
+  assert.equal(live.outlook(kind,2,'2100-12-30','Asia/Tokyo').length,2);
+}
+console.log('PASS workday notes, all 24 signs and seven-day outlook at year boundary');
+vm.runInContext(fs.readFileSync('docs/weather.js','utf8'),live);
+const clock=Date.parse('2026-12-20T12:15:00+08:00');
+const sampleWx={temperature:{recordTime:'2026-12-20T12:00:00+08:00',data:[
+  {place:'觀塘',value:15,unit:'C'},{place:'香港天文台',value:13,unit:'C'}]}};
+assert.equal(live.readObservations(sampleWx,clock).temperature,13);
+assert.equal(live.readObservations(sampleWx,clock).kwunTong,15);
+assert.equal(live.readObservations(sampleWx,clock+7200000),null);
+assert.equal(live.readObservations({},clock),null);
+const cold={code:'WCOLD',actionCode:'ISSUE',name:'寒冷天氣警告'};
+const red={name:'紅色暴雨警告信號',code:'WRAINR',actionCode:'REISSUE'};
+const warnings=live.readWarnings({cold,red,expired:{...cold,expireTime:'2026-12-19T10:00:00+08:00'},done:{...red,actionCode:'CANCEL'}},clock);
+assert.equal(warnings.length,2);
+assert.equal(warnings[0].code,'WRAINR');
+assert.equal(live.readWarnings({},clock).length,0);
+assert.equal(live.readWarnings({unknown:42},clock),null);
+assert.equal(live.readForecast({updateTime:'2026-12-10T10:00:00+08:00',forecastDesc:'x',forecastPeriod:'y'},clock),null);
+console.log('PASS Hong Kong weather freshness, temperatures, invalid, expired and cancelled warnings');

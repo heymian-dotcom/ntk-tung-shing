@@ -44,7 +44,7 @@ function placeSearch(query){
   const q=placeKey(query);
   if(!q)return ['牛頭角','中環','尖沙咀','旺角','銅鑼灣','沙田','西貢','元朗','東涌','澳門'].map(n=>asPlace(localRows.find(r=>r[5]===n)));
   const exact=[],starts=[],contains=[];
-  for(const rows of [localRows,CITIES]){
+  for(const rows of typeof CITIES==='undefined'?[localRows]:[localRows,CITIES]){
     for(const row of rows){
       const names=[placeKey(row[0])];
       if(row[5])names.push(placeKey(row[5]));
@@ -111,4 +111,31 @@ function localNoon(key,zone){
     utc+=error;
   }
   return utc;
+}
+
+// Both files are same-origin static assets. Neither a query nor a position
+// goes into the URL. Concurrent searches and GPS fixes reuse one download.
+const locationFiles=new Map();
+function geoFile(name){
+  if(!locationFiles.has(name)){
+    const request=new Promise(resolve=>{
+      const element=document.createElement('script');
+      element.src=name+'.js';
+      element.onload=()=>resolve(true);
+      element.onerror=()=>{locationFiles.delete(name);element.remove();resolve(false)};
+      document.head.append(element);
+    });
+    locationFiles.set(name,request);
+  }
+  return locationFiles.get(name);
+}
+function hasCities(){
+  return typeof CITIES!=='undefined'&&typeof CITY_ZONES!=='undefined';
+}
+async function loadCities(){
+  return hasCities()||(await geoFile('cities')&&hasCities());
+}
+async function loadGeo(){
+  const [places,zones]=await Promise.all([loadCities(),geoFile('tz')]);
+  return places&&zones&&typeof tzlookup==='function';
 }

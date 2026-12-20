@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "牛頭角日曆｜通勝與每日運程",
+  "short_name": "牛頭角日曆",
+  "lang": "zh-HK",
+  "description": "香港通勝、生肖、星座同名家運程，唔使登入。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fcfbf8",
+  "theme_color": "#fcfbf8",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"mark.svg","sizes":"any","type":"image/svg+xml"}
+  ]
+}
